@@ -1,0 +1,444 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Titan Mission Control</title>
+<style>
+:root{--bg:#050b14;--panel:#0a1626;--panel2:#0b1d31;--line:#16466a;--cy:#4fd8ff;--cy2:#2a8bd0;--tx:#d6ecff;--mut:#6f97b8;--ok:#4ff0a0;--warn:#ffb347;--bad:#ff6b6b}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:radial-gradient(1200px 700px at 60% 0,#0b2036,var(--bg));color:var(--tx);font:13.5px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace}
+a{color:var(--cy)}
+.app{display:grid;grid-template-columns:200px 1fr 330px;height:100%}
+nav{border-right:1px solid var(--line);padding:14px 10px;overflow:auto;background:#06101c}
+nav .brand{letter-spacing:.3em;color:var(--cy);font-weight:700;font-size:15px;padding:0 8px 14px}
+nav a{display:flex;justify-content:space-between;align-items:center;padding:7px 10px;border-radius:7px;color:var(--mut);text-decoration:none;cursor:pointer;font-size:12.5px}
+nav a:hover{color:var(--tx);background:#0b1d31}
+nav a.on{color:var(--cy);background:#0b2540;box-shadow:inset 2px 0 var(--cy)}
+nav .grp{font-size:10px;letter-spacing:.2em;color:#47688a;text-transform:uppercase;padding:12px 10px 4px}
+.badge{font-size:10px;background:var(--warn);color:#000;border-radius:9px;padding:0 6px;font-weight:700}
+.soon{font-size:9px;color:#47688a;border:1px solid #1d3c58;border-radius:8px;padding:0 5px}
+main{overflow:auto;padding:18px 22px}
+h1{margin:0 0 4px;font-size:18px;letter-spacing:.12em;text-transform:uppercase;color:var(--cy)}
+.sub{color:var(--mut);margin:0 0 16px;font-size:12px}
+h2{margin:0 0 8px;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--cy)}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+.p{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:12px}
+.grid .p{margin:0}
+.big{font-size:26px;color:var(--tx);line-height:1.1}
+.row{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px solid #10304a}
+.row:last-child{border:0}
+.mut{color:var(--mut)} .ok{color:var(--ok)} .warn{color:var(--warn)} .bad{color:var(--bad)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:var(--mut)}
+.dot.running,.dot.up,.dot.loaded,.dot.completed{background:var(--ok);box-shadow:0 0 7px var(--ok)}
+.dot.failed,.dot.down,.dot.offline{background:var(--bad)}
+.dot.awaiting_input,.dot.awaiting_approval,.dot.queued,.dot.paused{background:var(--warn)}
+table{width:100%;border-collapse:collapse}
+th{font-size:10px;letter-spacing:.14em;color:var(--mut);text-align:left;text-transform:uppercase;padding:4px 8px}
+td{padding:7px 8px;border-top:1px solid #10304a;vertical-align:top}
+tr.click{cursor:pointer} tr.click:hover td{background:#0b1d31}
+button{background:#0b2540;color:var(--cy);border:1px solid var(--cy2);border-radius:6px;padding:4px 10px;font:inherit;cursor:pointer}
+button:hover{background:#0e3355} button.danger{color:var(--bad);border-color:#7a2f2f} button.ok{color:var(--ok);border-color:#1f7a55}
+button:disabled{opacity:.4;cursor:default}
+input,select,textarea{background:#06101c;color:var(--tx);border:1px solid var(--line);border-radius:6px;padding:6px 8px;font:inherit;width:100%}
+pre{white-space:pre-wrap;word-break:break-word;background:#06101c;border:1px solid #10304a;border-radius:6px;padding:8px;margin:6px 0;max-height:260px;overflow:auto;font-size:12px}
+.pill{font-size:10px;letter-spacing:.1em;text-transform:uppercase;border:1px solid var(--cy2);border-radius:9px;padding:1px 8px;color:var(--cy)}
+.empty{color:var(--mut);padding:14px;text-align:center;border:1px dashed #1d3c58;border-radius:8px}
+.err{color:var(--bad);font-size:12px}
+aside{border-left:1px solid var(--line);display:flex;flex-direction:column;background:#06101c;min-height:0}
+aside header{padding:12px 14px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+#mode{font-size:10px;letter-spacing:.15em;text-transform:uppercase;border:1px solid var(--cy2);border-radius:20px;padding:1px 9px;color:var(--cy)}
+#log{flex:1;overflow:auto;padding:10px 12px;min-height:0}
+.m{margin-bottom:9px;font-size:12.5px}.m b{display:block;font-size:10px;letter-spacing:.14em;color:var(--mut)}
+.m.titan b{color:var(--cy)}
+#ctx{font-size:11px;color:var(--mut);padding:0 12px 4px}
+aside form{padding:10px 12px;border-top:1px solid var(--line);display:flex;gap:6px}
+.modal{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;z-index:9}
+.modal>div{background:var(--panel);border:1px solid var(--cy2);border-radius:12px;padding:16px 18px;width:min(760px,92vw);max-height:84vh;overflow:auto}
+#fab,.close-aside{display:none}
+@media(max-width:1000px){.app{grid-template-columns:190px 1fr}aside{display:none}#fab{display:block}
+ aside.open{display:flex;position:fixed;inset:0;z-index:20;background:#06101c;border:0}.close-aside{display:inline-block}
+ #fab{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:15;border-radius:24px;padding:12px 18px;background:var(--cy2);color:#fff;border:0;box-shadow:0 4px 18px #0008}}
+@media(max-width:760px){
+ html,body{height:auto;min-height:100%;font-size:14px;-webkit-text-size-adjust:100%}
+ .app{display:block;height:auto}
+ nav{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:4px;overflow-x:auto;padding:8px max(8px,env(safe-area-inset-left));border-right:0;border-bottom:1px solid var(--line);white-space:nowrap;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+ nav::-webkit-scrollbar{display:none}
+ nav .brand{padding:0 10px 0 4px;flex:0 0 auto}nav .grp{display:none}
+ nav a{flex:0 0 auto;padding:10px 13px;font-size:13px}nav a.on{box-shadow:inset 0 -2px var(--cy)}
+ main{overflow:visible;padding:14px max(12px,env(safe-area-inset-left)) calc(90px + env(safe-area-inset-bottom))}
+ h1{font-size:16px}.grid{grid-template-columns:minmax(0,1fr)}.p{overflow-x:auto}
+ .row{flex-wrap:wrap}table{display:block;overflow-x:auto;white-space:nowrap}
+ input,select,textarea{font-size:16px;padding:10px}button{min-height:38px;padding:6px 12px}
+ .modal>div{width:96vw;max-height:90vh;padding:14px}
+ aside header{padding-top:calc(12px + env(safe-area-inset-top))}
+}
+</style>
+</head>
+<body>
+<div class="app">
+<nav id="nav"></nav>
+<main id="main"></main>
+<aside>
+  <header><b style="letter-spacing:.25em;color:var(--cy)">TITAN</b><span id="mode">idle</span><button class="close-aside" onclick="document.querySelector('aside').classList.remove('open')">Close</button></header>
+  <div id="log"></div>
+  <div id="ctx"></div>
+  <form id="f"><input id="q" placeholder="Ask or delegate…" autocomplete="off"><button>Send</button></form>
+  <div style="padding:0 12px 10px;font-size:11px"><a href="/">‹ Back to voice HUD</a> · say “Hello Titan”</div>
+</aside>
+</div>
+<button id="fab" onclick="document.querySelector('aside').classList.add('open');document.getElementById('q').focus()">Ask Titan</button>
+<div class="modal" id="modal"><div id="mbody"></div></div>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const H={'X-Titan':'1','Content-Type':'application/json'};
+let APIFAIL=false;
+async function api(p,body,ms){for(let n=0;n<2;n++){const ac=new AbortController(),to=setTimeout(()=>ac.abort(),ms||20000);try{const r=await fetch('/api/v2'+p,Object.assign({signal:ac.signal},body===undefined?{}:{method:'POST',headers:H,body:JSON.stringify(body)}));return await r.json()}catch(e){if(n===0&&body===undefined){await new Promise(r=>setTimeout(r,500));continue}APIFAIL=true;return{ok:false,error:e.name==='AbortError'?'Titan took too long to answer (too many open Titan tabs? close extras and reload)':'Titan server unreachable'}}finally{clearTimeout(to)}}}
+const ago=t=>{if(!t)return '—';const ms=typeof t==='number'?(t>1e11?t:t*1000):Date.parse(t);if(isNaN(ms))return String(t);const s=(Date.now()-ms)/1000;if(s<60)return 'just now';if(s<3600)return Math.floor(s/60)+'m ago';if(s<86400)return Math.floor(s/3600)+'h ago';return Math.floor(s/86400)+'d ago'};
+const st=s=>`<span class="dot ${esc(s)}"></span>`;
+const stt=s=>st(s)+esc(String(s).replace('_',' '));
+const unavailable=(e)=>`<div class="err">Unavailable: ${esc(e||'source not reachable')}</div>`;
+
+const NAV=[['Command',[['overview','Overview'],['briefing','Briefing'],['agents','Agents'],['automations','Automations'],['queue','Work Queue'],['ideas','Ideas'],['approvals','Approvals']]],
+ ['Intelligence',[['brain','PM Brain'],['models','Models'],['intelligence','Intelligence'],['opportunities','Opportunities'],['knowledge','Knowledge']]],
+ ['Operate',[['projects','Projects'],['focus','Focus'],['system','System'],['economics','AI Economics'],['integrations','Integrations'],['notifications','Notifications'],['settings','Settings']]]];
+let view=location.hash.slice(1)||'overview', ctx={}, pend=0, unread=0, poll=null;
+function renderNav(){$('nav').innerHTML='<div class="brand">TITAN OS</div>'+NAV.map(([g,items])=>`<div class="grp">${g}</div>`+items.map(([id,l,ph])=>
+ `<a data-v="${id}" class="${view===id?'on':''}">${l}${id==='approvals'&&pend?`<span class="badge">${pend}</span>`:''}${id==='notifications'&&unread?`<span class="badge">${unread}</span>`:''}${ph?`<span class="soon">${ph}</span>`:''}</a>`).join('')).join('');
+ document.querySelectorAll('nav a').forEach(a=>a.onclick=()=>go(a.dataset.v))}
+function go(v){view=v;ctx={};location.hash=v;renderNav();$('main').innerHTML='';load();const on=document.querySelector('nav a.on');on&&on.scrollIntoView({inline:'center',block:'nearest'})}
+function setCtx(c){ctx=c;$('ctx').textContent=c.label?'context: '+c.label:'context: '+view}
+function modal(html){$('mbody').innerHTML=html+'<p style="text-align:right"><button onclick="closeM()">Close</button></p>';$('modal').style.display='flex'}
+function closeM(){$('modal').style.display='none'}
+$('modal').onclick=e=>{if(e.target.id==='modal')closeM()};
+
+const V={};
+V.overview=async()=>{const o=await api('/overview');const ui=(await api('/settings')).ui||{};const W=ui.widgets||{};const shown=k=>W[k]!==false;pend=o.health?.pending_approvals||0;renderNav();
+ const h=o.health||{},a=o.agents||{},m=o.models||{},w=o.work||{},s=o.system||{},wf=o.workflows||{};
+ const svc=(h.services||[]).map(x=>`<div class="row"><span>${st(x.up?'up':'down')}${esc(x.name)}</span><span class="mut">${x.up?x.ms+' ms':esc(x.error||'down')}</span></div>`).join('')||unavailable('no service data');
+ const nx=(await api('/next')).actions||[];
+ return `<h1>Mission Control</h1><p class="sub">Live data from this Mac. Anything unreachable is marked, not faked.</p>
+ <div class="p" style="border-color:#1f7a55"><h2>Recommended next</h2>${nx.slice(0,5).map(a=>`<div class="row"><span>${a.owner==='titan'?'🤖':'🧑'} <b>${esc(a.title)}</b><br><span class="mut" style="font-size:11.5px">${esc(a.why)}</span></span><span style="white-space:nowrap">${a.action.go?`<button onclick="go('${a.action.go==='approve'?'approvals':a.action.go}')">Open</button>`:`<button onclick='doNext(${esc(JSON.stringify(JSON.stringify(a.action)))})'>Let Titan do it</button>`}</span></div>`).join('')}</div>
+ <div class="grid">
+ <div class="p"><h2>System status</h2>${svc}
+  <div class="row"><span>${st(h.local_ai?'up':'down')}Local AI</span><span class="mut">${h.local_ai?m.loaded?.length+' loaded':esc(h.local_error||'down')}</span></div>
+  ${(h.cloud||[]).map(c=>`<div class="row"><span>${st(c.configured?'up':'offline')}${esc(c.name)}</span><span class="mut">${esc(c.detail)}</span></div>`).join('')}
+  <div class="row"><span>Pending approvals</span><span class="${h.pending_approvals?'warn':'mut'}">${h.pending_approvals||0}</span></div></div>
+ <div class="p"><h2>Agents</h2>${a.ok===false?unavailable(a.error):''}<div class="big">${a.total??'—'} <span class="mut" style="font-size:12px">registered</span></div>
+  <div class="row"><span>${st('running')}Running</span><b>${a.running||0}</b></div><div class="row"><span>${st('idle')}Idle</span><b>${a.idle||0}</b></div>
+  <div class="row"><span>${st('failed')}Failed</span><b>${a.failed||0}</b></div><div class="row"><span>${st('awaiting_input')}Awaiting input</span><b>${a.awaiting_input||0}</b></div>
+  <div class="row"><span>${st('offline')}Offline</span><b>${a.offline||0}</b></div></div>
+ <div class="p"><h2>Models</h2><div class="big">${(m.loaded||[]).length} <span class="mut" style="font-size:12px">loaded of ${m.local_total||0} local</span></div>
+  ${(m.loaded||[]).map(x=>`<div class="row"><span>${st('loaded')}${esc(x.id)}</span><span class="mut">${esc(x.quantization||'')}</span></div>`).join('')||'<div class="mut">no local model loaded</div>'}
+  <div class="row"><span class="mut">Router order</span><span>${(m.router_order||[]).join(' → ')}</span></div></div>
+ <div class="p"><h2>Work queue</h2><div class="big">${w.running||0} <span class="mut" style="font-size:12px">running</span></div>
+  <div class="row"><span>Queued</span><b>${w.queued||0}</b></div><div class="row"><span>Awaiting approval</span><b class="${w.awaiting_approval?'warn':''}">${w.awaiting_approval||0}</b></div>
+  <div class="row"><span>Failed</span><b class="${w.failed?'bad':''}">${w.failed||0}</b></div><div class="row"><span>Completed (24h)</span><b>${w.completed_today||0}</b></div></div>
+ <div class="p"><h2>Automations</h2><div class="big">${wf.total??'—'} <span class="mut" style="font-size:12px">scheduled jobs</span></div>
+  <div class="row"><span>${st('running')}Running</span><b>${wf.running||0}</b></div><div class="row"><span>${st('idle')}Idle / scheduled</span><b>${wf.idle||0}</b></div>
+  <div class="row"><span>${st('failed')}Failed (last exit ≠ 0)</span><b class="${wf.failed?'bad':''}">${wf.failed||0}</b></div></div>
+ <div class="p"><h2>This Mac</h2>${s.mem?`<div class="row"><span>Memory</span><b>${s.mem.used_gb}/${s.mem.total_gb} GB (${s.mem.used_pct}%)</b></div>`:''}
+  ${s.load?`<div class="row"><span>Load (1/5/15m)</span><b>${s.load.join(' · ')}</b></div>`:''}${s.disk?`<div class="row"><span>Disk</span><b>${s.disk.used_pct}% of ${s.disk.total_gb} GB</b></div>`:''}
+  ${s.battery?`<div class="row"><span>Battery</span><b>${s.battery.pct}% · ${esc(s.battery.power)}</b></div>`:''}</div>
+ </div>
+ <div class="p" style="margin-top:12px"><h2>Needs attention</h2>${(h.recent_errors||[]).map(e=>`<div class="row"><span class="${e.severity==='error'?'bad':'warn'}">${esc(e.kind)} · ${esc(e.source)}</span><span class="mut">${ago(e.ts)}</span></div>`).join('')||'<div class="mut">Nothing flagged.</div>'}</div>
+ <div class="p"><h2>Recent events</h2>${(o.events||[]).map(e=>`<div class="row"><span>${esc(e.kind)} <span class="mut">· ${esc(e.source)}</span></span><span class="mut">${ago(e.ts)}</span></div>`).join('')||'<div class="empty">No events recorded yet.</div>'}</div>`};
+
+V.agents=async()=>{const r=await api('/agents');const A=r.agents||[];
+ return `<h1>Agents</h1><p class="sub">${A.length} registered · observed from ao, launchd and Titan's own worker. Controls appear only where the agent supports them.</p>${r.ok===false?unavailable(r.error):''}
+ <div class="p"><table><tr><th>Agent</th><th>Category</th><th>Status</th><th>Model</th><th>Last run</th><th>Capabilities</th></tr>
+ ${A.map(a=>`<tr class="click" onclick="agentDetail('${esc(a.id)}')"><td><b>${esc(a.name)}</b><div class="mut" style="font-size:11px">${esc(a.environment)}</div></td><td>${esc(a.category)}</td><td>${stt(a.status)}</td><td class="mut">${esc(a.model||'—')}</td><td class="mut">${ago(a.last_execution)}</td><td class="mut">${esc((a.capabilities||[]).slice(0,2).join(', '))}</td></tr>`).join('')}</table></div>`};
+async function agentDetail(id){const a=await api('/agents/'+encodeURIComponent(id));setCtx({label:'agent '+a.name,agent:id});
+ modal(`<h2>${esc(a.name)}</h2><p>${esc(a.description)}</p>
+ <div class="row"><span>Status</span><span>${stt(a.status)}</span></div><div class="row"><span>Health</span><span>${esc(a.health)}</span></div>
+ <div class="row"><span>Environment</span><span>${esc(a.environment)}</span></div><div class="row"><span>Capabilities</span><span>${esc((a.capabilities||[]).join(' · '))}</span></div>
+ <div class="row"><span>Controls</span><span>${(a.controls||[]).map(c=>c==='run'?`<button onclick="runWf('${esc(a.workflow)}')">Run now (needs approval)</button>`:`<span class="pill">${esc(c)}</span>`).join(' ')||'<span class="mut">observe-only (no safe controls exposed)</span>'}</span></div>
+ <p>${a.id==='titan-worker'?(a.paused?`<button onclick="agAct('${esc(a.id)}','resume')">Resume</button>`:`<button onclick="agAct('${esc(a.id)}','pause')">Pause worker</button>`):''} <button onclick="agAct('${esc(a.id)}','${a.hidden?'unhide':'hide'}')">${a.hidden?'Show in view':'Remove from view'}</button></p>
+ ${a.logs?`<h2 style="margin-top:12px">Logs ${esc(a.logs.path||'')}</h2><pre>${esc((a.logs.lines||[]).join('\n')||a.logs.error||'empty')}</pre>`:''}
+ <h2 style="margin-top:12px">Execution history</h2>${(a.executions||[]).length?`<table>${a.executions.slice(0,20).map(e=>`<tr><td>${stt(e.status)}</td><td>${esc(e.title)}<div class="mut" style="font-size:11px">${esc((e.update||e.task||'').slice(0,160))}</div></td><td class="mut">${ago(e.updated_at)}</td></tr>`).join('')}</table>`:'<div class="empty">No executions recorded.</div>'}`)}
+
+V.automations=async()=>{const w=await api('/workflows');if(!Array.isArray(w))return `<h1>Automations</h1>${unavailable(w.error)}`;
+ return `<h1>Automations</h1><p class="sub">${w.length} launchd jobs. “Run now” always asks for your approval first (jobs can post externally). Disable, Enable and Repoint also ask for approval (reversible; plist backups are kept).</p>
+ <div class="p"><table><tr><th>Job</th><th>Schedule</th><th>Status</th><th></th></tr>
+ ${w.map(x=>`<tr><td><b>${esc(x.id)}</b><div class="mut" style="font-size:11px">${esc(x.description.slice(0,110))}</div>${x.diagnosis?`<div class="warn" style="font-size:11.5px;margin-top:3px">⚠ ${esc(x.diagnosis.title)}: ${esc(x.diagnosis.detail.slice(0,200))}<br><span class="mut">Fix: ${esc(x.diagnosis.fix)}</span></div>`:''}</td><td class="mut">${esc(x.schedule)}</td><td>${stt(x.status)}</td>
+ <td style="white-space:nowrap"><button onclick="wfLogs('${esc(x.id)}')">Logs</button> <button onclick="runWf('${esc(x.id)}')" ${x.status==='running'?'disabled':''}>Run now</button>${x.diagnosis&&x.diagnosis.alt_path?` <button onclick="wfAct('${esc(x.id)}','repoint')">Repoint</button>`:''} <button onclick="wfAct('${esc(x.id)}','${x.status==='offline'?'enable':'disable'}')">${x.status==='offline'?'Enable':'Disable'}</button></td></tr>`).join('')}</table></div>`};
+async function agAct(id,act){const r=await api('/agents/'+encodeURIComponent(id)+'/'+act,{});alert_(r.error||'Done');closeM();load()}
+async function doNext(a){const r=await api('/next/do',{action:JSON.parse(a)});alert_(r.error||'Titan is on it');load()}
+async function wfAct(id,act){const r=await api('/workflows/'+encodeURIComponent(id)+'/'+act,{});alert_(r.error||'Sent to Approvals');if(!r.error)go('approvals')}
+async function wfLogs(id){const l=await api('/workflows/'+encodeURIComponent(id)+'/logs');setCtx({label:'workflow '+id});modal(`<h2>${esc(id)}</h2><div class="mut">${esc(l.path||'')}</div><pre>${esc((l.lines||[]).join('\n')||l.error||'empty')}</pre>`)}
+async function runWf(id){const r=await api('/workflows/'+encodeURIComponent(id)+'/run',{});closeM();alert_(r.error?('Not started: '+r.error):'Start request sent to Approvals. Nothing runs until you approve.');if(!r.error)go('approvals')}
+function alert_(m){const d=document.createElement('div');d.textContent=m;d.style.cssText='position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#0b2540;border:1px solid var(--cy);padding:8px 14px;border-radius:8px;z-index:20';document.body.appendChild(d);setTimeout(()=>d.remove(),3500)}
+
+V.ideas=async()=>{const r=await api('/ideas');const L=r.ideas||[];
+ const order={submitted:0,approved:1,scoping:2,scoped:3,rejected:4};L.sort((a,b)=>(order[a.status]-order[b.status])||b.ts-a.ts);
+ if(L.some(i=>i.status==='scoping'))setTimeout(()=>view==='ideas'&&load(),6000);
+ const f=(l,v)=>v?`<div style="margin:3px 0"><span class="mut">${l}</span> ${esc(v)}</div>`:'';
+ const btn=(a,id,t)=>`<button onclick="ideaDo('${id}','${a}')">${t}</button> `;
+ const acts=i=>({submitted:btn('approve',i.id,'Approve')+btn('reject',i.id,'Reject'),
+  approved:btn('scope',i.id,'Scope it')+btn('reject',i.id,'Reject')+(i.scope_error?`<div class="err" style="margin-top:6px">${esc(i.scope_error)}</div>`:''),
+  scoping:'<span class="mut">Scoping against the code, usually a few minutes…</span>',
+  scoped:`<a href="/ideas/${i.id}.html"><button>Open report</button></a> <button onclick="ideaCopy('${i.id}')">Copy scope</button> `+btn('scope',i.id,'Re-scope'),
+  rejected:btn('reopen',i.id,'Reopen')}[i.status]||'');
+ return `<h1>Ideas</h1><p class="sub">Ideas dropped as JSON files into the ideas inbox (<code>data/ideas_inbox</code>, see docs/INTEGRATIONS.md) land here as <b>Submitted</b>. Nothing is scoped until you approve it. Scoping reads your project code (TITAN_IDEAS_REPO, read-only) and gives you a brief to copy and send. It never builds, commits or deploys.<button onclick="ideaResync()">Re-add missing cards to the board</button>${r.repo_ok?'':(r.repo?` <span class="warn">Project folder not found: ${esc(r.repo)}</span>`:` <span class="mut">No project to scope against yet: set TITAN_IDEAS_REPO.</span>`)}</p>
+ ${L.map(i=>`<div class="p"><div class="row"><span><b>Idea ${i.num||'?'} · ${esc(i.title)}</b> ${stt(i.status==='scoped'?'idle':i.status==='scoping'?'running':i.status==='rejected'?'offline':i.status==='approved'?'loaded':'awaiting_input')}</span><span class="mut">${esc(i.submitter||'unknown')} · ${new Date(i.ts*1000).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})} · ${ago(i.ts)}</span></div>
+  ${f('Problem',i.problem)}${f('For',i.audience)}${f('Idea',i.idea)}${f('Success',i.success)}${f('Open questions',i.questions)}${i.source?`<div class="mut" style="font-size:11px">${esc(i.source)}</div>`:''}
+  <div style="margin-top:8px">${acts(i)}</div></div>`).join('')||'<div class="empty">No ideas yet. Drop an idea file into the inbox and it shows up here.</div>'}`};
+async function ideaDo(id,a){const r=await api('/ideas/'+id+'/'+a,{});if(r.ok===false)alert_(r.error||'Failed');else if(a==='scope')alert_('Scoping started');load()}
+async function ideaResync(){const r=await api('/ideas/resync',{});alert_(r.ok===false?r.error:(r.added?`Re-added ${r.added} card(s). Reload the board tab.`:'Every idea is already on the board'))}
+async function ideaCopy(id){const r=await api('/ideas/'+id);try{await navigator.clipboard.writeText('# '+r.title+'\n\n'+(r.scope_md||''));alert_('Scope copied')}catch(e){alert_('Could not copy; open the report instead')}}
+V.queue=async()=>{const r=await api('/tasks');const T=r.tasks||[];const by=s=>T.filter(t=>t.status===s);
+ const cols=[['running','Running'],['queued','Queued'],['awaiting_approval','Awaiting approval'],['failed','Failed'],['completed','Completed']];
+ return `<h1>Work Queue</h1><p class="sub">What Titan's worker is doing. Each task is routed to a local model or Claude and logged.</p>
+ <div class="p"><h2>Delegate a task</h2><div style="display:grid;grid-template-columns:1fr 200px auto;gap:8px"><input id="tt" placeholder="e.g. Summarize the pros and cons of running local LLMs for daily briefs">
+ <select id="tc"><option value="research">research (runs now)</option><option value="file_modification">write/modify files (approval)</option><option value="external_communication">external message (approval)</option><option value="financial">financial (restricted)</option></select>
+ <button onclick="newTask()">Dispatch</button></div></div>
+ ${cols.map(([s,l])=>`<div class="p"><h2>${l} · ${by(s).length}</h2>${by(s).length?`<table>${by(s).map(t=>`<tr class="click" onclick="taskDetail('${t.id}')"><td>${stt(t.status)}</td><td>${esc(t.title)}<div class="mut" style="font-size:11px">${esc(t.model||'')} ${t.error?'· '+esc(t.error.slice(0,90)):''}</div></td><td class="mut">${ago(t.created)}</td></tr>`).join('')}</table>`:'<div class="mut">none</div>'}</div>`).join('')}`};
+async function newTask(){const t=$('tt').value.trim();if(!t)return;const r=await api('/tasks',{title:t,category:$('tc').value});alert_(r.error||'Dispatched');load()}
+async function taskDetail(id){const t=await api('/tasks/'+id);setCtx({label:'task '+t.title,task:id});
+ modal(`<h2>${esc(t.title)}</h2><div class="row"><span>Status</span>${stt(t.status)}</div><div class="row"><span>Agent</span><span>${esc(t.agent)}</span></div>
+ <div class="row"><span>Model</span><span>${esc(t.model||'—')}</span></div><div class="row"><span>Routing reason</span><span style="max-width:60%;text-align:right">${esc(t.route_reason||'—')}</span></div>
+ <div class="row"><span>Attempts</span><span>${t.attempts}</span></div><div class="row"><span>Created</span><span>${new Date(t.created*1000).toLocaleString()}</span></div>
+ ${t.error?`<div class="err">${esc(t.error)}</div>`:''}${t.output?`<h2 style="margin-top:10px">Output</h2><pre>${esc(t.output)}</pre>`:''}
+ <h2 style="margin-top:10px">Events</h2>${(t.events||[]).map(e=>`<div class="row"><span>${esc(e.kind)}</span><span class="mut">${ago(e.ts)}</span></div>`).join('')||'<div class="mut">none</div>'}
+ <p>${['queued','awaiting_approval','running'].includes(t.status)?`<button class="danger" onclick="act('${id}','cancel')">Cancel</button>`:''}${['failed','cancelled'].includes(t.status)?`<button onclick="act('${id}','retry')">Retry</button>`:''}</p>`)}
+async function act(id,a){const r=await api(`/tasks/${id}/${a}`,{});alert_(r.error||'Done');closeM();load()}
+
+V.approvals=async()=>{const r=await api('/approvals');pend=r.pending.length;renderNav();
+ return `<h1>Approvals</h1><p class="sub">Decisions are enforced by the server. An agent can request but never approve.</p>
+ ${r.pending.length?r.pending.map(a=>`<div class="p"><h2>${esc(a.category.replace(/_/g,' '))} · requested by ${esc(a.requester)}</h2><b>${esc(a.action)}</b>
+  <div class="row"><span class="mut">Reason</span><span>${esc(a.reason)}</span></div><div class="row"><span class="mut">Context</span><span style="max-width:70%;text-align:right">${esc(a.context||'—')}</span></div>
+  <div class="row"><span class="mut">Expected outcome</span><span>${esc(a.outcome||'—')}</span></div><div class="row"><span class="mut">Consequences</span><span>${esc(a.consequences||'—')}</span></div>
+  <p><button class="ok" onclick="decide('${a.id}','approve')">Approve</button> <button class="danger" onclick="decide('${a.id}','reject')">Reject</button></p></div>`).join(''):'<div class="empty">Nothing waiting for your approval.</div>'}
+ <div class="p" style="margin-top:12px"><h2>History</h2>${r.history.length?`<table>${r.history.map(a=>`<tr><td>${st(a.status==='approved'?'completed':'failed')}${esc(a.status)}</td><td>${esc(a.action)}</td><td class="mut">${esc(a.decided_by||'')} · ${ago(a.decided_at)}</td></tr>`).join('')}</table>`:'<div class="mut">no decisions yet</div>'}</div>`};
+async function decide(id,a){const r=await api(`/approvals/${id}/${a}`,{});alert_(r.error||(a==='approve'?'Approved':'Rejected'));load()}
+
+V.models=async()=>{const m=await api('/models');const L=m.local||{};
+ return `<h1>Model Observatory</h1><p class="sub">Local runtime: LM Studio. Cloud: provider connectivity only; no spend is shown because none is reported to Titan.</p>
+ <div class="p"><h2>Local models ${L.ok===false?'':'· LM Studio'}</h2>${L.ok===false?unavailable(L.error):`<table><tr><th>Model</th><th>Family</th><th>Quant</th><th>Context</th><th>State</th><th></th></tr>
+ ${(L.models||[]).map(x=>`<tr><td><b>${esc(x.id)}</b><div class="mut" style="font-size:11px">${esc(x.type)}${x.size_gb?' · '+x.size_gb+' GB':''}${x.last_used?' · used '+ago(x.last_used):''}</div></td><td class="mut">${esc(x.family)}</td><td class="mut">${esc(x.quantization)}</td>
+ <td class="mut">${x.context_loaded?x.context_loaded.toLocaleString()+' / ':''}${(x.context_max||0).toLocaleString()}</td><td>${st(x.state==='loaded'?'loaded':'idle')}${esc(x.state)}</td>
+ <td><button onclick="mctl('${x.state==='loaded'?'unload':'load'}','${esc(x.id)}')">${x.state==='loaded'?'Unload':'Load'}</button></td></tr>`).join('')}</table>`}</div>
+ <div class="p"><h2>Cloud providers</h2>${(m.cloud||[]).map(c=>`<div class="row"><span>${st(c.configured?'up':'offline')}<b>${esc(c.name)}</b><div class="mut" style="font-size:11px">${esc(c.connection)} · ${esc(c.api_key)}</div><div class="mut" style="font-size:11px">Usage: ${esc(c.usage)}</div></span>
+ <span><button onclick="mtest('${c.id}')" ${c.configured?'':'disabled'}>Test</button></span></div>`).join('')}</div>
+ <div class="p"><h2>Model router</h2><div class="mut">Order: ${(m.router?.order||[]).join(' → ')} · local max words ${m.router?.local_max_words} · cloud ${m.router?.allow_cloud?'allowed':'disabled'}. Edit under Settings.</div>
+ <div id="rh">loading…</div></div>`};
+async function mctl(a,id){alert_((a==='load'?'Loading ':'Unloading ')+id+'… this can take a minute');const r=await api('/models/'+a,{model:id});alert_(r.ok?'Done':('Failed: '+(r.error||'')));load()}
+async function mtest(id){const r=await api('/models/'+id+'/test',{});alert_(r.ok?`${id}: OK (${r.latency}s)`:`${id}: ${r.error}`)}
+const afterModels=async()=>{const r=await api('/router');if(!$('rh'))return;$('rh').innerHTML=r.history.length?`<h2 style="margin-top:10px">Routing history</h2><table>${r.history.slice(0,12).map(h=>`<tr><td>${esc(h.task)}</td><td>${esc(h.selected)}</td><td class="mut" style="max-width:300px">${esc(h.reason)}${h.fallback?'<br><span class="warn">'+esc(h.fallback)+'</span>':''}</td><td>${esc(h.result)}</td></tr>`).join('')}</table>`:'<div class="empty" style="margin-top:10px">No routing decisions recorded yet. Dispatch a task from Work Queue.</div>'};
+
+V.system=async()=>{const s=await api('/system');const m=s.metrics||{};
+ return `<h1>System Observatory</h1><p class="sub">Point-in-time metrics; events below are recorded from real transitions.</p>
+ <div class="grid"><div class="p"><h2>Resources</h2>${m.mem?`<div class="row"><span>Memory</span><b>${m.mem.used_gb}/${m.mem.total_gb} GB · ${m.mem.used_pct}%</b></div>`:''}
+ ${m.load?`<div class="row"><span>CPU load (${m.cpus} cores)</span><b>${m.load.join(' · ')}</b></div>`:''}${m.disk?`<div class="row"><span>Disk</span><b>${m.disk.used_pct}%</b></div>`:''}
+ ${m.battery?`<div class="row"><span>Battery</span><b>${m.battery.pct}% · ${esc(m.battery.state)}</b></div>`:''}${m.uptime_h?`<div class="row"><span>Uptime</span><b>${m.uptime_h} h</b></div>`:''}</div>
+ <div class="p"><h2>Local services</h2>${(s.services||[]).map(x=>`<div class="row"><span>${st(x.up?'up':'down')}${esc(x.name)}</span><span class="mut">${x.up?x.ms+' ms':esc(x.error)}</span></div>`).join('')}</div></div>`};
+
+V.integrations=async()=>{const o=await api('/overview'),m=await api('/models'),ig=await api('/integrations');
+ const rows=[...(ig.integrations||[]).slice(0,1).map(r=>[r.name,r.detail,r.status]),['LM Studio',m.local?.ok?`${(m.local.models||[]).length} models`:m.local?.error,m.local?.ok?'connected':'down'],
+ ...(m.cloud||[]).map(c=>[c.name,c.connection,c.configured?'connected':'not configured']),
+ ['ao (Agent Orchestrator)',o.agents?.ok?`${o.agents.total} agents observed (read-only)`:o.agents?.error,o.agents?.ok?'connected':'not configured'],
+ ...(ig.integrations||[]).slice(1).map(r=>[r.name,r.detail,r.status])];
+ return `<h1>Integrations</h1><p class="sub">What this Mac has configured, read from your own settings. Credentials are never shown.</p><div class="p"><table><tr><th>Integration</th><th>Detail</th><th>Status</th></tr>${rows.map(r=>`<tr><td><b>${esc(r[0])}</b></td><td class="mut">${esc(r[1]||'')}</td><td>${st(r[2]==='connected'?'up':'offline')}${esc(r[2])}</td></tr>`).join('')}</table></div>`};
+
+V.settings=async()=>{const s=await api('/settings');
+ return `<h1>Settings</h1><p class="sub">Permission levels: 1 read-only · 2 run without approval · 3 require approval · 4 restricted (Titan never executes).</p>
+ <div class="p"><h2>Permissions</h2>${Object.entries(s.permissions).map(([c,l])=>`<div class="row"><span>${esc(c.replace(/_/g,' '))}</span><select data-c="${c}" style="width:60px" onchange="savePerm(this)">${[1,2,3,4].map(n=>`<option ${n==l?'selected':''}>${n}</option>`).join('')}</select></div>`).join('')}</div>
+ <div class="p"><h2>Model router</h2><div class="row"><span>Cloud models allowed</span><select style="width:90px" onchange="api('/settings',{router:{allow_cloud:this.value==='yes'}})"><option ${s.router.allow_cloud?'selected':''}>yes</option><option ${s.router.allow_cloud?'':'selected'}>no</option></select></div>
+ <div class="row"><span>Preference order</span><span>${s.router.order.join(' → ')}</span></div></div>
+ <div class="p"><h2>Notifications &amp; briefing</h2><div class="row"><span>macOS banners</span><select style="width:90px" onchange="post('/settings',{notify:{os:this.value==='on'}})"><option ${s.notify.os?'selected':''} value="on">on</option><option ${s.notify.os?'':'selected'} value="off">off</option></select></div>
+ <div class="row"><span>Auto daily briefing</span><select style="width:90px" onchange="post('/settings',{briefing:{auto:this.value==='on'}})"><option ${s.briefing.auto?'selected':''} value="on">on</option><option ${s.briefing.auto?'':'selected'} value="off">off</option></select></div>
+ <div class="row"><span>Briefing hour</span><input type="number" min=0 max=23 style="width:70px" value="${s.briefing.hour}" onchange="post('/settings',{briefing:{hour:+this.value}})"></div>
+ <div class="row"><span>Research topics</span><input style="width:60%" value="${esc(s.intel.topics.join(', '))}" onchange="post('/settings',{intel:{topics:this.value.split(',').map(x=>x.trim().toLowerCase()).filter(Boolean)}})"></div>
+ <div class="row"><span>Importance threshold (notify above)</span><input type="number" step=".05" min=0 max=1 style="width:80px" value="${s.intel.importance_threshold}" onchange="post('/settings',{intel:{importance_threshold:+this.value}})"></div></div>
+ <div class="p"><h2>Limits</h2><div class="row"><span>Task timeout</span><b>${s.limits.task_timeout_s}s</b></div><div class="row"><span>Max attempts per task</span><b>${s.limits.max_attempts}</b></div></div>`};
+async function savePerm(el){await api('/settings',{permissions:{[el.dataset.c]:+el.value}});alert_('Saved')}
+
+
+const spark=(arr,w=220,h=44,max)=>{arr=arr.filter(x=>x!=null);if(arr.length<2)return '<span class="mut">collecting…</span>';const mx=max||Math.max(...arr,1),mn=0;const pts=arr.map((v,i)=>`${(i/(arr.length-1)*w).toFixed(1)},${(h-(v-mn)/(mx-mn||1)*h).toFixed(1)}`).join(' ');return `<svg width="${w}" height="${h}" style="display:block"><polyline fill="none" stroke="#4fd8ff" stroke-width="1.5" points="${pts}"/></svg>`};
+const bars=(rowsD,key,lab,w=520,h=70)=>{if(!rowsD.length)return '<span class="mut">no data yet</span>';const mx=Math.max(...rowsD.map(r=>r[key]),1),bw=w/rowsD.length;return `<svg width="${w}" height="${h+14}">${rowsD.map((r,i)=>`<rect x="${i*bw+1}" y="${h-r[key]/mx*h}" width="${Math.max(2,bw-3)}" height="${r[key]/mx*h}" fill="#2a8bd0"><title>${esc(r[lab])}: ${r[key].toLocaleString()}</title></rect>`).join('')}</svg>`};
+const fmt=n=>n==null?'—':n>=1e6?(n/1e6).toFixed(2)+'M':n>=1e3?(n/1e3).toFixed(1)+'k':String(n);
+const post=(p,b)=>api(p,b||{});
+
+V.briefing=async()=>{const l=await api('/briefings');const cur=window._brf||(l.items[0]&&await api('/briefings/'+l.items[0].id));window._brf=null;
+ const sec=(t,items)=>`<div class="p"><h2>${t}</h2>${items.length?items.map(x=>`<div class="row"><span>${esc(x)}</span></div>`).join(''):'<div class="mut">nothing</div>'}</div>`;
+ let body='<div class="empty">No briefing yet. Generate one, or wait for the scheduled run at '+l.settings.hour+':00.</div>';
+ if(cur&&cur.facts){const f=cur.facts,a=f.agent_activity;body=`<p class="sub">Generated ${new Date(cur.ts*1000).toLocaleString()} · ${esc(cur.trigger)} · facts come only from connected sources</p>
+  <div class="grid">${sec('Today\'s priorities',[...f.priorities,...f.deadlines.map(x=>'⏰ '+x)])}${sec('Calendar',f.calendar)}${sec('Agent activity (24h)',[...a.completed.map(x=>'✓ '+x),...a.running.map(x=>'… '+x),...a.failed.map(x=>'✗ '+x),...a.pending_approvals.map(x=>'? approval: '+x)])}
+  ${sec('Intelligence',f.intelligence)}${sec('Opportunities',f.opportunities)}${sec('Projects',f.projects)}${sec('System health',f.system)}</div>
+  <div class="p" style="margin-top:12px;border-color:#7a5b1f"><h2 style="color:var(--warn)">AI-generated recommendations · not verified facts</h2><pre>${esc(cur.recommendations)}</pre>
+  <button onclick="expBrf('${cur.id}')">Export to briefs/ (markdown)</button></div>`}
+ return `<h1>Daily Briefing</h1><p class="sub">Facts and AI recommendations are kept apart.</p><p><button onclick="genBrf(this)">Generate now</button> <span class="mut">Auto-generates daily after ${l.settings.hour}:00 · previous: ${l.items.slice(0,6).map(i=>`<a href="#briefing" onclick="showBrf('${i.id}')">${new Date(i.ts*1000).toLocaleDateString()}</a>`).join(' · ')||'none'}</span></p>${body}`};
+async function genBrf(b){b.disabled=true;b.textContent='Generating… (≈10s)';await post('/briefings/generate');load()}
+async function showBrf(id){window._brf=await api('/briefings/'+id);load()}
+async function expBrf(id){const r=await post('/briefings/'+id+'/export');alert_(r.path?'Saved '+r.path.split('/').pop():'failed')}
+
+V.intelligence=async()=>{const q=ctx.q||'',cat=ctx.cat||'';const r=await api('/intel?'+new URLSearchParams({q,category:cat,...(ctx.unread?{unread:'1'}:{}),...(ctx.bm?{bookmarked:'1'}:{})}));
+ const bad=r.sources.filter(s=>s.last_error);
+ return `<h1>Intelligence &amp; Research Radar</h1><p class="sub">${r.sources.length} sources · deduplicated · relevance = match to your topics (${esc(r.topics.slice(0,6).join(', '))}…). Notifications fire only for items above your importance threshold.</p>
+ <div class="p"><div style="display:grid;grid-template-columns:1fr 200px auto auto auto;gap:8px"><input id="iq" value="${esc(q)}" placeholder="Search headlines…"><select id="ic"><option value="">All categories</option>${r.categories.map(c=>`<option ${c===cat?'selected':''}>${esc(c)}</option>`).join('')}</select>
+  <button onclick="ctx.q=$('iq').value;ctx.cat=$('ic').value;load()">Filter</button><button onclick="ctx.unread=!ctx.unread;load()">${ctx.unread?'All':'Unread'}</button><button onclick="ctx.bm=!ctx.bm;load()">${ctx.bm?'All':'Bookmarks'}</button></div>
+  <p style="margin:8px 0 0"><button onclick="post('/intel/refresh').then(()=>{alert_('Refreshing sources…');setTimeout(load,4000)})">Refresh now</button> ${r.fetching?'<span class="warn">fetching…</span>':''}
+  ${bad.length?`<span class="warn"> ${bad.length} source(s) failing: ${bad.map(b=>esc(b.name)).join(', ')}</span>`:''}</p></div>
+ ${r.items.length?r.items.map(i=>`<div class="p" style="${i.read?'opacity:.6':''}"><div style="display:flex;justify-content:space-between;gap:10px"><b><a href="${esc(i.url)}" target="_blank" onclick="post('/intel/${i.id}/read')">${esc(i.headline)}</a></b><span class="pill" title="relevance">${Math.round(i.relevance*100)}%</span></div>
+  <div class="mut" style="font-size:11px">${esc(i.source||'')} · ${esc(i.category)} · ${esc((i.published||'').slice(0,22))}</div><div style="margin:5px 0">${esc(i.summary)}</div><div class="mut" style="font-size:11.5px">Why it matters: ${esc(i.why)}</div>
+  <p style="margin:6px 0 0"><button onclick="post('/intel/${i.id}/${i.bookmarked?'unbookmark':'bookmark'}').then(load)">${i.bookmarked?'★ Bookmarked':'☆ Bookmark'}</button> <button onclick="post('/intel/${i.id}/${i.read?'unread':'read'}').then(load)">${i.read?'Mark unread':'Mark read'}</button>
+  <button onclick="post('/intel/${i.id}/save').then(()=>alert_('Saved to knowledge base (briefs/)'))">Save to knowledge</button> <button onclick="repItem('${i.id}')">Research report</button></p></div>`).join(''):'<div class="empty">No items match. Sources refresh every 45 min.</div>'}
+ <div class="p"><h2>Sources</h2>${r.sources.map(s=>`<div class="row"><span>${s.last_error?'<span class="dot failed"></span>':'<span class="dot up"></span>'}${esc(s.name)} <span class="mut">· ${esc(s.category)}</span>${s.last_error?`<br><span class="err">${esc(s.last_error)}</span>`:''}</span><span class="mut">${ago(s.last_fetch)}</span></div>`).join('')}
+  <form onsubmit="event.preventDefault();addSrc(this)" style="display:grid;grid-template-columns:1fr 2fr 1fr auto;gap:6px;margin-top:8px"><input name="n" placeholder="Name"><input name="u" placeholder="RSS / Atom URL"><input name="c" placeholder="Category"><button>Add</button></form></div>`};
+async function addSrc(f){await post('/intel/source',{name:f.n.value,url:f.u.value,category:f.c.value});alert_('Added; fetching');setTimeout(load,3000)}
+async function repItem(id){const r=await post('/intel/report',{id});alert_(r.task?'Report task queued: see Work Queue':r.error)}
+
+V.opportunities=async()=>{const q=ctx.f||{};const r=await api('/opportunities?'+new URLSearchParams(q));
+ return `<h1>Opportunity Radar</h1><p class="sub">Fed by your existing job-digest agent (${esc(r.source.split('/').slice(-4).join('/'))}). Titan does not re-verify listings. Dismissed items are hidden.</p>
+ <div class="p"><div style="display:grid;grid-template-columns:200px 1fr 160px auto auto;gap:8px"><select id="oc"><option value="">All categories</option>${r.categories.map(c=>`<option ${c===q.category?'selected':''}>${esc(c)}</option>`).join('')}</select><input id="ol" placeholder="Filter by location" value="${esc(q.location||'')}">
+  <select id="os"><option value="">Active</option><option ${q.status==='saved'?'selected':''} value="saved">Saved</option><option ${q.status==='applied'?'selected':''} value="applied">Applied</option><option ${q.status==='dismissed'?'selected':''} value="dismissed">Dismissed</option></select>
+  <button onclick="ctx.f={category:$('oc').value,location:$('ol').value,status:$('os').value};load()">Filter</button></div></div>
+ <div class="p"><table><tr><th>Role</th><th>Category / location</th><th>Found</th><th>Status</th><th></th></tr>${r.items.slice(0,80).map(o=>`<tr><td><a href="${esc(o.url)}" target="_blank"><b>${esc(o.title)}</b></a><div class="mut" style="font-size:11px">${esc(o.org)} · ${esc(o.agent)} · ${esc(o.verification)}</div><input value="${esc(o.notes)}" placeholder="notes…" onchange="post('/opportunities/state',{url:'${esc(o.url)}',notes:this.value})" style="margin-top:4px;font-size:11px"></td>
+  <td class="mut">${esc(o.category)}<br>${esc(o.location)}</td><td class="mut">${esc(o.discovered)}</td><td>${esc(o.status)}</td><td style="white-space:nowrap"><button onclick="os_('${esc(o.url)}','saved')">Save</button> <button onclick="os_('${esc(o.url)}','applied')">Applied</button> <button onclick="os_('${esc(o.url)}','dismissed')">Dismiss</button> <button onclick="orch('${esc(o.url)}','${esc(o.title)}')">Research</button></td></tr>`).join('')||'<tr><td colspan=5 class="mut">nothing here</td></tr>'}</table></div>
+ <div class="p"><h2>Add one manually</h2><form onsubmit="event.preventDefault();addOpp(this)" style="display:grid;grid-template-columns:2fr 2fr 1fr 1fr auto;gap:6px"><input name="title" placeholder="Title"><input name="url" placeholder="URL"><input name="org" placeholder="Organization"><input name="location" placeholder="Location"><button>Add</button></form></div>`};
+async function os_(url,status){await post('/opportunities/state',{url,status});load()}
+async function orch(url,title){const r=await post('/opportunities/research',{url,title});alert_(r.task?'Research queued: see Work Queue':r.error)}
+async function addOpp(f){const r=await post('/opportunities/add',{title:f.title.value,url:f.url.value,org:f.org.value,location:f.location.value});alert_(r.ok?'Added':r.error);load()}
+
+V.brain=async()=>{const s=await api('/brain/status');
+ return `<style>#brwrap{display:grid;grid-template-columns:minmax(0,1fr) 310px}@media(max-width:860px){#brwrap{grid-template-columns:1fr}#brside{border-left:0!important;border-top:1px solid var(--line)}}.lg{display:inline-flex;align-items:center;gap:5px;margin-right:12px;font-size:11px;color:var(--mut)}.lg i{width:9px;height:9px;border-radius:50%;display:inline-block}</style>
+ <h1>PM Brain</h1><p class="sub" id="brsub">${s.error?esc(s.error):`Your second brain · ${s.notes} notes · search: ${esc(s.search)}`}</p>
+ <div class="p" style="padding:0;overflow:hidden">
+  <div style="display:flex;gap:8px;padding:10px;flex-wrap:wrap;border-bottom:1px solid var(--line)"><input id="brq" placeholder="Find a note on the map, or ask a question…" autocomplete="off" style="flex:1;min-width:200px" onkeydown="if(event.key==='Enter')brainAsk()"><button onclick="brainFind()">Find on map</button><button onclick="brainAsk()">Ask</button><button onclick="BG&&BG.fit()">Fit</button></div>
+  <div id="brwrap"><div id="brg" style="height:66vh;min-height:420px;position:relative"><div class="mut" style="padding:20px">Drawing your brain…</div></div><div id="brside" style="border-left:1px solid var(--line);padding:12px 14px;overflow:auto;max-height:66vh"></div></div>
+  <div id="brlg" style="padding:8px 12px;border-top:1px solid var(--line)"></div></div>
+ <div id="brres"></div>
+ <div class="p"><h2>Sources — connect everything you know</h2><p class="mut" style="margin-top:0">Point the brain at folders of notes (Obsidian vaults, meeting notes, exported docs, .md and .txt). They are <b>copied</b> in, your originals are never changed, files containing passwords or tokens are skipped, and words you list are replaced by “[company]”.</p>
+  <div id="brsrc" class="mut">Loading…</div>
+  <form onsubmit="event.preventDefault();brainConnect()" style="display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:8px;margin-top:10px"><input id="srp" placeholder="Folder path, e.g. ~/notes/meetings"><input id="srl" placeholder="Name (optional)"><input id="srr" placeholder="Hide words (comma)"><button>Connect</button></form></div>
+ <div class="p"><h2>Inbox · drop a thought</h2><p class="mut" style="margin-top:0">Type a rough idea, a lesson from today or a decision you have to make. Titan <b>files it for you</b>: adds tags, links it to the notes it relates to, writes a one-line summary and a next action, and it joins the map. Whatever you haven't acted on shows up in the weekly review.</p>
+ <div style="display:grid;grid-template-columns:2fr 1fr;gap:8px"><input id="brct" placeholder="One line, e.g. Make sprint reviews 15 minutes"><select id="brkind" style=""><option value="insight">💡 Idea or lesson</option><option value="decision">⚖️ Decision I need to make</option><option value="meeting">🗓 Meeting note</option><option value="inbox">📥 Something else</option></select></div><textarea id="brcx" rows="3" placeholder="The details, in your own words (optional)" style="width:100%;margin-top:6px"></textarea><p><button onclick="brainSave()">Save and let Titan file it</button> <button onclick="brainReview()">Weekly review</button></p></div>`};
+let BG=null,BGD=null;
+const needBG=()=>window.BrainGraph?Promise.resolve():new Promise((ok,no)=>{const x=document.createElement('script');x.src='/brain-graph.js';x.onload=ok;x.onerror=no;document.head.appendChild(x)});
+const BHELP=`<h2>How to read this</h2><p style="margin:0 0 8px">Every dot is a note. The brain connects them for you.</p><p style="margin:0 0 6px"><span style="color:#ffc462">━</span> a link you wrote with [[brackets]]<br><span style="color:#6e7bff">━</span> shares a topic tag<br><span style="color:#96beff">╌</span> similar meaning (found automatically)<br>Bigger dot = more connected · amber ring = review overdue</p><p class="mut" style="margin:10px 0 0">Click a dot to see what it connects to. Drag to move, scroll to zoom. Notes with no lines are not connected to anything yet.</p>`;
+async function afterBrain(){try{await needBG();BGD=await api('/brain/graph',undefined,90000);if(BGD.error){$('brg').innerHTML=unavailable(BGD.error);return}
+  if(BG)BG.destroy();BG=BrainGraph.mount($('brg'),BGD,{onSelect:brainSel});$('brside').innerHTML=BHELP;
+  const st=BGD.stats;$('brsub').textContent=`Your second brain · ${st.notes} notes · ${st.links} connections · ${st.orphans} not connected yet`;
+  const seen={};BGD.nodes.forEach(n=>{if(n.kind==='note')seen[n.group===n.type?n.type:n.group]=BrainGraph.colorOf(n)});
+  $('brlg').innerHTML=Object.entries(seen).map(([k,c])=>`<span class="lg"><i style="background:${c}"></i>${esc(k)}</span>`).join('');
+ }catch(e){$('brg').innerHTML='<div class="mut" style="padding:20px">Could not draw the map: '+esc(e.message||e)+'</div>'}
+ brainSources()}
+
+function mdLite(t){return String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').split('\n').map(l=>/^\s*([\*\-]|\d+\.)\s+/.test(l)?'<div style="padding-left:16px;text-indent:-12px;margin:3px 0">'+l.replace(/^\s*[\*\-]\s+/,'• ')+'</div>':l.trim()?'<div style="margin:5px 0">'+l+'</div>':'').join('')}
+async function brainExplain(p,id){for(let n=0;n<60;n++){const e=document.getElementById(id);if(!e||e.dataset.p!==p)return;let r;try{r=await api('/brain/explain?path='+encodeURIComponent(p))}catch(x){return}
+ if(r.summary){e.innerHTML=mdLite(r.summary);return}if(r.error){e.textContent='Could not write the how-to: '+r.error;return}await new Promise(k=>setTimeout(k,2500))}}
+function brainSel(n){if(!n){$('brside').innerHTML=BHELP;return}
+ $('brside').innerHTML=`<h2>${esc(n.kind==='topic'?'Topic':n.type)}</h2><div style="font-size:15px;color:var(--tx);margin-bottom:6px">${esc(n.title)}</div>${n.stale?'<div class="warn" style="margin-bottom:6px">Review overdue</div>':''}${n.kind==='note'?`<p><button onclick="brainOpen('${esc(n.id)}')">Open note</button> <button onclick="brainAskNote(${esc(JSON.stringify(JSON.stringify(n.title)))})">Ask Titan about it</button></p><div class="mut" style="font-size:11px;word-break:break-all">${esc(n.id)}</div><h2 style="margin-top:12px">How to use it</h2><div id="brx" data-p="${esc(n.id)}" class="mut">⏳ Writing a quick how-to…</div>`:''}
+ <h2 style="margin-top:12px">Connected to ${n.links.length}</h2>${n.links.map(l=>`<div class="row" style="cursor:pointer" onclick="BG.select('${esc(l.id)}')"><span>${esc(l.title)}</span><span class="mut">${esc(l.kind==='topic'?'topic':l.type)}</span></div>`).join('')||'<div class="mut">Nothing yet. Link it from another note with [[this title]].</div>'}`;if(n.kind==='note')brainExplain(n.id,'brx')}
+function brainFind(){const q=$('brq').value;if(!BG)return;const n=BG.search(q);alert_(q?(n?n+' on the map':'No note on the map matches'):'Cleared')}
+function brainAskNote(t){fetch('/api/ask',{method:'POST',headers:{'X-Titan':'1'},body:JSON.stringify({text:'Using my PM Brain, tell me what I know about: '+JSON.parse(t)})});alert_('Titan is looking…')}
+async function brainAsk(){const q=$('brq').value.trim();if(!q)return;brainFind();const r=await api('/brain/search?q='+encodeURIComponent(q));
+ $('brres').innerHTML=r.error?unavailable(r.error):((r.results||[]).map(x=>`<div class="p" style="cursor:pointer" onclick="brainOpen('${esc(x.path)}');BG&&BG.select('${esc(x.path)}')"><b>${esc(x.title)}</b> <span class="pill">${esc(x.type)}</span>${x.stale?' <span class="warn">review overdue</span>':''}<div style="margin:5px 0">${esc(x.snippet.slice(0,260))}</div><div class="mut" style="font-size:11px">${esc(x.cite)} · updated ${esc(x.updated||'?')}</div></div>`).join('')||'<div class="empty">Not found in the brain. Capture it below.</div>')}
+async function brainOpen(p){const r=await api('/brain/note?path='+encodeURIComponent(p));modal(`<h2>${esc(p)}</h2><pre>${esc(r.error||r.text)}</pre>`)}
+async function brainSave(){const t=$('brct').value.trim();if(!t)return alert_('Add a title');const r=await api('/brain/capture',{title:t,text:$('brcx').value,type:$('brkind').value});alert_(r.error||'Saved. Titan is filing it: tags and links appear on the map in about 15 seconds');if(!r.error){$('brct').value='';$('brcx').value='';setTimeout(afterBrain,20000)}}
+async function brainReview(){const r=await api('/brain/review');$('brres').innerHTML=`<div class="p"><pre>${esc(r.error||r.text)}</pre></div>`}
+async function brainSources(){const r=await api('/brain/sources');const el=$('brsrc');if(!el)return;
+ el.innerHTML=r.error?esc(r.error):((r.sources||[]).map(x=>`<div class="row"><span><b style="color:var(--tx)">${esc(x.label)}</b> <span class="mut">${esc(x.path)}</span><br><span class="mut" style="font-size:11px">${x.notes} notes · ${x.last_sync?'synced '+new Date(x.last_sync*1000).toLocaleString():'never synced'}${(x.redact||[]).length?' · hiding '+esc(x.redact.join(', ')):''}</span></span><span><button onclick="brainSync('${esc(x.id)}')">Sync</button> <button onclick="brainDisc('${esc(x.id)}')">Disconnect</button></span></div>`).join('')||'No sources connected yet. Add a folder below.')}
+async function brainConnect(){const p=$('srp').value.trim();if(!p)return alert_('Add a folder path');alert_('Connecting and reading… this can take a minute');const r=await api('/brain/connect',{path:p,label:$('srl').value,redact:$('srr').value},300000);
+ alert_(r.error||`Connected: ${r.copied} notes added${(r.refused||[]).length?', '+r.refused.length+' skipped for safety':''}`);if(!r.error){$('srp').value=$('srl').value=$('srr').value='';afterBrain()}}
+async function brainSync(id){alert_('Syncing…');const r=await api('/brain/sync',{id},300000);alert_(r.error||`${r.copied} new or changed, ${r.unchanged} unchanged`);afterBrain()}
+async function brainDisc(id){if(!confirm('Disconnect this source? Its notes stay in the brain unless you also delete them.'))return;const del=confirm('Also delete the copied notes from the brain? (OK = delete, Cancel = keep)');const r=await api('/brain/disconnect',{id,delete_notes:del});alert_(r.error||'Disconnected');afterBrain()}
+V.knowledge=async()=>{const k=await api('/knowledge');const q=ctx.q;let res='';
+ if(q){const r=await api('/knowledge/search?q='+encodeURIComponent(q));res=`<div class="p"><h2>Results for “${esc(q)}”</h2>${r.results.map(x=>`<div class="row" style="display:block"><b><a href="#knowledge" onclick="readK('${esc(x.path)}')">${esc(x.title)}</a></b> <span class="mut">${esc(x.path.replace(/^\/Users\/[^/]+/,'~'))}</span><div class="mut" style="font-size:12px">${esc(x.snippet)}</div></div>`).join('')||'<div class="empty">No matches.</div>'}</div>`}
+ return `<h1>Knowledge Hub</h1><p class="sub">${k.files} files indexed from approved folders only · ${esc(k.search)}</p>
+ <div class="p"><form onsubmit="event.preventDefault();ctx.q=$('kq').value;load()" style="display:flex;gap:8px"><input id="kq" value="${esc(q||'')}" placeholder="Search your documents, e.g. model routing architecture"><button>Search</button></form></div>${res}
+ <div class="p"><h2>Approved folders</h2>${k.dirs.map((d,i)=>`<div class="row"><span>${k.exists[i]?'':'<span class="bad">missing </span>'}${esc(d)}</span><span><button onclick="browseK('${esc(d)}')">Browse</button> <button onclick="post('/knowledge/dirs',{op:'remove',path:'${esc(d)}'}).then(load)">Remove</button></span></div>`).join('')}
+  <form onsubmit="event.preventDefault();addDir(this)" style="display:flex;gap:6px;margin-top:8px"><input name="p" placeholder="~/notes (adding a folder = your approval)"><button>Approve folder</button></form>
+  <p><button onclick="post('/knowledge/index').then(()=>{alert_('Indexing…');setTimeout(load,5000)})">Re-index now</button> <span class="mut">${k.indexing?'indexing…':'last '+ago(k.last)} · ${k.errors} unreadable</span></p>
+  <div class="mut" style="font-size:11px">Titan only reads. It never moves, overwrites or deletes your files; it can write new notes only into briefs/. Names containing .env, secret, token, key etc. are always skipped.</div></div>
+ <div id="kb"></div><div class="p"><h2>Recently indexed</h2>${k.recent.map(r=>`<div class="row"><span>${esc(r.title)}</span><span class="mut">${ago(r.indexed)}</span></div>`).join('')}</div>`};
+async function addDir(f){const r=await post('/knowledge/dirs',{op:'add',path:f.p.value.trim()});alert_(r.ok?'Folder approved. Re-index to include it.':r.error);load()}
+async function browseK(p){const r=await api('/knowledge/browse?path='+encodeURIComponent(p));$('kb').innerHTML=`<div class="p"><h2>${esc(r.path||'')}</h2>${r.ok?r.items.map(i=>`<div class="row"><span>${i.dir?'📁':'📄'} ${i.dir?`<a href="#knowledge" onclick="browseK('${esc(i.path)}')">${esc(i.name)}</a>`:`<a href="#knowledge" onclick="readK('${esc(i.path)}')">${esc(i.name)}</a>`}</span><span class="mut">${i.size!=null?fmt(i.size)+'B':''}</span></div>`).join(''):esc(r.error)}</div>`}
+async function readK(p){const r=await api('/knowledge/read?path='+encodeURIComponent(p));modal(`<h2>${esc(p.split('/').pop())}</h2>${r.ok?`<pre style="max-height:50vh">${esc(r.text)}</pre><button onclick="sumK('${esc(p)}')">Summarize (queues a task)</button>`:`<div class="err">${esc(r.error)}</div>`}`)}
+async function sumK(p){const r=await post('/knowledge/summarize',{path:p});closeM();alert_(r.task?'Summary task queued':r.error)}
+
+V.projects=async()=>{const r=await api('/projects');
+ return `<h1>Projects</h1><p class="sub">Assigning a task to the agent sends it through the real Work Queue; progress mirrors the queue's actual result.</p>
+ <div class="p"><form onsubmit="event.preventDefault();newPrj(this)" style="display:grid;grid-template-columns:1fr 2fr 140px auto;gap:6px"><input name="n" placeholder="Project name"><input name="d" placeholder="Description / objective"><input name="dl" type="date"><button>Create</button></form></div>
+ ${r.projects.map(p=>`<div class="p"><div style="display:flex;justify-content:space-between"><h2 style="margin:0">${esc(p.name)} <span class="pill">${esc(p.status)}</span></h2><span><select onchange="post('/projects/${p.id}',{status:this.value}).then(load)" style="width:110px">${['active','blocked','done'].map(x=>`<option ${x===p.status?'selected':''}>${x}</option>`).join('')}</select> <button class="danger" onclick="if(confirm('Delete project and its tasks?'))post('/projects/${p.id}/delete').then(load)">Delete</button></span></div>
+  <div class="mut">${esc(p.description)} ${p.deadline?'· due '+esc(p.deadline):''}</div><div style="background:#06101c;border-radius:6px;height:8px;margin:8px 0"><div style="background:var(--ok);height:8px;border-radius:6px;width:${p.progress}%"></div></div>
+  <div class="mut" style="font-size:11px">${p.progress}% · ${p.by_human} human · ${p.by_agent} agent-executed ${p.blockers.length?'· <span class="warn">blocked: '+esc(p.blockers.join(', '))+'</span>':''}</div>
+  ${p.tasks.map(t=>`<div class="row"><span><input type="checkbox" style="width:auto" ${t.status==='done'?'checked':''} onchange="post('/ptasks/${t.id}/update',{status:this.checked?'done':'todo'}).then(load)"> ${esc(t.title)} ${t.agent?`<span class="pill">agent · ${esc(t.agent_status||t.status)}</span>`:''}${t.blocked?' <span class="warn">blocked</span>':''}</span>
+   <span>${!t.agent&&t.status!=='done'?`<button onclick="post('/ptasks/${t.id}/assign').then(r=>{alert_(r.ok?'Assigned to Titan worker':r.error);load()})">Assign to agent</button> `:''}<button onclick="post('/ptasks/${t.id}/update',{blocked:${t.blocked?0:1}}).then(load)">${t.blocked?'Unblock':'Block'}</button> <button onclick="post('/ptasks/${t.id}/delete').then(load)">×</button></span></div>`).join('')}
+  <form onsubmit="event.preventDefault();addPT('${p.id}',this)" style="display:flex;gap:6px;margin-top:8px"><input name="t" placeholder="Add task or milestone"><button>Add</button></form></div>`).join('')||'<div class="empty">No projects yet.</div>'}`};
+async function newPrj(f){await post('/projects',{name:f.n.value,description:f.d.value,deadline:f.dl.value});load()}
+async function addPT(id,f){if(!f.t.value.trim())return;await post('/projects/'+id+'/tasks',{title:f.t.value});load()}
+
+V.focus=async()=>{const r=await api('/daily'),f=r.focus;
+ return `<h1>Focus &amp; Productivity</h1><p class="sub">Your own task list and focus timer. Nothing here is monitored or reported to anyone.</p>
+ <div class="grid"><div class="p"><h2>Focus session</h2>${f.current?`<div class="big" id="ft">…</div><div class="mut">${esc(f.current.label||'focus')}</div><p><button onclick="post('/focus/stop').then(r=>{alert_(r.minutes+' min logged');load()})">Stop &amp; log</button></p>`:`<form onsubmit="event.preventDefault();post('/focus/start',{label:this.l.value}).then(load)" style="display:flex;gap:6px"><input name="l" placeholder="What are you focusing on?"><button>Start</button></form>`}
+  <div class="sec mut" style="margin-top:10px">This week · ${f.week_minutes} min · ${f.tasks_done_week} tasks done</div>${bars(f.week.map(d=>({...d,minutes:d.minutes||0})),'minutes','day',300,50)}</div>
+ <div class="p"><h2>Goals</h2>${f.goals.map(g=>`<div class="row"><span>${esc(g.title)}<div style="background:#06101c;height:6px;border-radius:4px;margin-top:4px;width:180px"><div style="background:var(--cy);height:6px;border-radius:4px;width:${g.progress}%"></div></div></span><span><input type="number" min=0 max=100 value="${g.progress}" style="width:60px" onchange="post('/goals/${g.id}/progress',{pct:this.value})"> <button onclick="post('/goals/${g.id}/delete').then(load)">×</button></span></div>`).join('')||'<div class="mut">no goals</div>'}
+  <form onsubmit="event.preventDefault();post('/goals',{title:this.t.value}).then(load)" style="display:flex;gap:6px;margin-top:8px"><input name="t" placeholder="New goal"><button>Add</button></form></div></div>
+ <div class="p"><h2>Today · recommended order</h2>${r.tasks.map(t=>`<div class="row"><span><input type="checkbox" style="width:auto" ${t.done?'checked':''} onchange="post('/daily/${t.id}',{done:this.checked}).then(load)"> ${esc(t.title)} ${t.why?`<span class="pill">${esc(t.why)}</span>`:''}</span><span><button onclick="post('/daily/${t.id}',{delete:1}).then(load)">×</button></span></div>`).join('')||'<div class="empty">No tasks for today.</div>'}
+  <form onsubmit="event.preventDefault();post('/daily',{title:this.t.value,importance:this.i.value,due:this.d.value}).then(load)" style="display:grid;grid-template-columns:2fr 110px 150px auto;gap:6px;margin-top:8px"><input name="t" placeholder="Add a task"><select name="i"><option value=3>High</option><option value=2 selected>Normal</option><option value=1>Low</option></select><input name="d" type="date"><button>Add</button></form>
+  <div class="mut" style="font-size:11px;margin-top:6px">Order = importance + deadline pressure + carried-over; the reason is shown on each task.</div></div>`};
+setInterval(()=>{const el=$('ft');if(el&&window._fs)el.textContent=Math.floor((Date.now()/1000-window._fs)/60)+' min'},1000);
+
+V.economics=async()=>{const r=await api('/economics?days='+(ctx.days||30)),s=await api('/settings');const w=r.week_over_week,t=r.titan_router;
+ return `<h1>AI Economics</h1><p class="sub">${esc(r.source)} Dollar figures appear only for models whose price <b>you</b> enter below, and are estimates, never billing data.</p>
+ <div class="grid"><div class="p"><h2>Tokens · last ${r.days} days</h2><div class="big">${fmt(r.total_tokens)}</div><div class="mut">input + output (cache excluded)</div>${bars(r.by_day,'tokens','day',300,50)}</div>
+  <div class="p"><h2>Week over week</h2><div class="big ${w.change_pct>50?'warn':''}">${w.change_pct==null?'—':(w.change_pct>0?'+':'')+w.change_pct+'%'}</div><div class="mut">last 7d ${fmt(w.last7)} vs previous ${fmt(w.prev7)}</div></div>
+  <div class="p"><h2>Local vs cloud (Titan router)</h2><div class="row"><span>Local requests</span><b>${t.local_requests}</b></div><div class="row"><span>Local tokens</span><b>${fmt(t.local_tokens)}</b></div><div class="row"><span>Claude requests</span><b>${t.claude_requests}</b></div><div class="row"><span>Fallbacks local→cloud</span><b class="${t.fallbacks?'warn':''}">${t.fallbacks}</b></div></div></div>
+ <div class="p"><h2>By model</h2><table><tr><th>Model</th><th>Requests</th><th>Input</th><th>Output</th><th>Cache read</th><th>Est. $ (your prices)</th></tr>${r.by_model.map(m=>`<tr><td>${esc(m.model)}</td><td>${m.msgs}</td><td>${fmt(m.input)}</td><td>${fmt(m.output)}</td><td>${fmt(m.cache_read)}</td><td>${m.est_usd==null?'<span class="mut">no price set</span>':'≈ $'+m.est_usd+' <span class="mut">(estimate)</span>'}</td></tr>`).join('')}</table>
+  <details style="margin-top:8px"><summary class="mut">Set model prices ($ per million tokens)</summary>${r.by_model.map(m=>`<div class="row"><span>${esc(m.model)}</span><span><input id="pi_${esc(m.model)}" style="width:80px" placeholder="in $/M" value="${esc((s.prices[m.model]||{}).in??'')}"> <input id="po_${esc(m.model)}" style="width:80px" placeholder="out $/M" value="${esc((s.prices[m.model]||{}).out??'')}"> <button onclick="setPrice('${esc(m.model)}')">Save</button></span></div>`).join('')}</details></div>
+ <div class="p"><h2>Heaviest projects (agents / sessions)</h2>${r.by_project.map(x=>`<div class="row"><span>${esc(x.project)}</span><span class="mut">${fmt(x.tokens)} tokens · ${x.msgs} requests</span></div>`).join('')}
+  <p class="mut" style="font-size:11px">Per-agent attribution is by Claude Code project folder. ${r.scanning?'Scanning…':'Last scan '+ago(r.last_scan)}. <button onclick="post('/economics/rescan').then(()=>alert_('Re-scanning…'))">Rescan</button></p></div>`};
+async function setPrice(m){const i=parseFloat($('pi_'+m).value),o=parseFloat($('po_'+m).value);if(isNaN(i)||isNaN(o)){alert_('Enter both prices');return}await post('/settings',{prices:{[m]:{in:i,out:o}}});alert_('Saved');load()}
+
+const _sys=V.system;
+V.system=async()=>{const base=await _sys();const h=await api('/history?hours='+(ctx.h||24));const S=h.series,wf=h.workflows;
+ const col=k=>S.map(x=>x[k]);
+ const hist=`<div class="grid" style="margin-top:12px"><div class="p"><h2>Memory % · ${ctx.h||24}h</h2>${spark(col('mem_pct'),260,50,100)}</div><div class="p"><h2>CPU load (1m)</h2>${spark(col('load1'),260,50)}</div><div class="p"><h2>Services up</h2>${spark(col('svc_up'),260,50)}</div><div class="p"><h2>Failing jobs</h2>${spark(col('wf_failed'),260,50)}</div></div>
+ <div class="p"><h2>Alert thresholds <small>notify when crossed</small></h2><div style="display:flex;gap:10px;flex-wrap:wrap">${[['mem_pct','Memory %'],['disk_pct','Disk %'],['battery_pct','Battery %'],['agent_fail_streak','Worker fail streak']].map(([k,l])=>`<label class="mut">${l} <input type="number" style="width:70px" value="${h.alerts[k]}" onchange="post('/settings',{alerts:{${k}:+this.value}}).then(()=>alert_('Saved'))"></label>`).join('')}</div></div>
+ <div class="p"><h2>Workflow analytics · 14 days <small>state changes recorded by Titan</small></h2>${Object.keys(wf).length?`<table><tr><th>Job</th><th>State changes</th><th>Times failing</th><th>Now</th></tr>${Object.entries(wf).sort((a,b)=>b[1].failures-a[1].failures).slice(0,15).map(([k,v])=>`<tr><td>${esc(k)}</td><td>${v.transitions}</td><td class="${v.failures?'bad':''}">${v.failures}</td><td>${esc(v.last_status)}</td></tr>`).join('')}</table>`:'<div class="mut">History starts when Titan began recording; it fills as jobs change state.</div>'}</div>
+ <div class="p"><h2>Health events</h2>${(h.events||[]).slice(0,10).map(e=>`<div class="row"><span>${esc(e.kind)} <span class="mut">· ${esc(e.source)}</span></span><span class="mut">${ago(e.ts)}</span></div>`).join('')||'<div class="mut">none</div>'}</div>`;
+ return base+hist};
+
+V.notifications=async()=>{const n=await api('/notifications');unread=n.unread;renderNav();
+ return `<h1>Notifications</h1><p class="sub">Only meaningful changes notify. Repeats of the same alert within 6h are counted, not re-sent. macOS banners for warnings and errors.</p><p><button onclick="post('/notifications/read_all').then(load)">Mark all read</button></p>
+ <div class="p">${n.items.map(x=>`<div class="row" style="${x.read?'opacity:.55':''}"><span><span class="${x.severity==='error'?'bad':x.severity==='warn'?'warn':'mut'}">●</span> <b>${esc(x.title)}</b>${x.count>1?` <span class="pill">×${x.count}</span>`:''}<br><span class="mut" style="font-size:11.5px">${esc(x.body||'')} · ${esc(x.source)}</span></span><span class="mut">${ago(x.ts)} ${x.read?'':`<button onclick="post('/notifications/read',{id:${x.id}}).then(load)">✓</button>`}</span></div>`).join('')||'<div class="empty">No notifications.</div>'}</div>`};
+
+async function load(){if(view==='focus'){const d=await api('/daily');window._fs=d.focus?.current?.started||null}
+  setCtx(ctx.label?ctx:{label:view});APIFAIL=false;
+  if($('main').dataset.good!==view&&view!=='brain'&&view!=='focus'){try{const c=localStorage['tv:'+view];if(c){$('main').innerHTML=c;$('main').dataset.cached=view}}catch(e){}}const h=await V[view]();const M=$('main');
+  if(APIFAIL&&M.dataset.good===view){let b=$('stale');if(!b){b=document.createElement('div');b.id='stale';b.style.cssText='position:fixed;top:8px;left:50%;transform:translateX(-50%);background:#3a2a08;border:1px solid var(--warn);color:var(--warn);padding:5px 12px;border-radius:8px;z-index:30;font-size:12px';document.body.appendChild(b)}b.textContent='Titan did not answer just now: showing the last data. Retrying…';return}
+  const sb=$('stale');if(sb)sb.remove();M.innerHTML=h;M.dataset.good=APIFAIL?'':view;delete M.dataset.cached;if(!APIFAIL&&view!=='brain'&&view!=='focus'&&h.length<400000){try{localStorage['tv:'+view]=h}catch(e){}}if(view==='models')afterModels();if(view==='brain')afterBrain();if(view==='overview')await customize();
+  api('/notifications').then(n=>{if(n.unread!==unread){unread=n.unread;renderNav()}})}
+async function customize(){const ui=(await api('/settings')).ui||{},W=ui.widgets||{};const cards=[...document.querySelectorAll('#main .grid .p, #main > .p')];
+  cards.forEach(c=>{const t=(c.querySelector('h2')||{}).textContent||'';c.dataset.w=t;if(W[t]===false)c.style.display='none'});
+  const bar=document.createElement('p');bar.className='mut';bar.style.fontSize='11px';bar.innerHTML='Widgets: '+cards.map(c=>`<label style="margin-right:10px"><input type="checkbox" style="width:auto" ${W[c.dataset.w]===false?'':'checked'} onchange="toggleW(this,'${esc(c.dataset.w)}')"> ${esc(c.dataset.w)}</label>`).join('');$('main').appendChild(bar)}
+async function toggleW(el,t){await post('/settings',{ui:{widgets:{...((await api('/settings')).ui.widgets||{}),[t]:el.checked}}});load()}
+// persistent assistant
+let msgs=new Map();
+function addMsg(m){let el=msgs.get(m.id);if(!el){el=document.createElement('div');el.className='m '+(m.role==='user'?'user':'titan');el.innerHTML='<b></b><span></span>';$('log').appendChild(el);msgs.set(m.id,el)}
+ el.firstChild.textContent=m.role==='user'?'YOU':'TITAN';el.lastChild.textContent=m.text;$('log').scrollTop=1e9}
+fetch('/api/state').then(r=>r.json()).then(s=>{(s.log||[]).slice(-12).forEach(addMsg);$('mode').textContent=s.mode});
+setInterval(()=>{try{localStorage.titanApp=Date.now()}catch(e){}},2000);
+let es=null;const _H=e=>{const m=JSON.parse(e.data);
+ if(m.kind==='log')addMsg(m.entry||m);
+ if(m.kind==='mode')$('mode').textContent=m.mode;
+ if(m.kind==='ui')(m.actions||[]).forEach((a,i)=>setTimeout(()=>{
+  if(a.type==='page')go(a.value);
+  else if(a.type==='click'){const q=a.value.toLowerCase();const el=[...document.querySelectorAll('button,a,[onclick]')].find(e=>e.offsetParent&&(e.textContent||'').toLowerCase().includes(q));if(el){el.style.outline='2px solid #4dd0ff';el.click()}}
+ },i*400));
+ if(m.kind==='event'){if(/^approval\.|^task\.|^service\.|^workflow\.failed|^agent\.failed|^model\./.test(m.ev.kind)){clearTimeout(window._rt);window._rt=setTimeout(load,600)}}};
+function sse(){if(es||document.hidden)return;es=new EventSource('/events');es.onmessage=_H}
+document.addEventListener('visibilitychange',()=>{if(document.hidden){es&&es.close();es=null}else{sse();try{load()}catch(e){}}});
+sse();
+$('f').onsubmit=async e=>{e.preventDefault();const t=$('q').value.trim();if(!t)return;$('q').value='';
+ await fetch('/api/ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:t,context:{view,...ctx}})})};
+/* one live-update stream for ALL Titan tabs: whichever tab holds the lock opens it and relays to the others (Chrome allows only 6 connections per address; one stream per tab used them all up) */
+(function(){if(!navigator.locks||!window.BroadcastChannel)return;const bc=new BroadcastChannel('titan-events');bc.onmessage=e=>{try{_H({data:e.data})}catch(x){}};
+ sse=function(){};try{es&&es.close()}catch(x){}es=null;
+ navigator.locks.request('titan-sse',()=>new Promise(()=>{const s=new EventSource('/events');s.onmessage=e=>{try{bc.postMessage(e.data)}catch(x){}_H(e)}}))})();
+renderNav();load();setInterval(()=>{if(!document.hidden&&!$('modal').style.display.includes('flex')&&!['settings','brain'].includes(view)&&!document.activeElement.matches('input,textarea,select'))load()},15000);
+</script>
+</body>
+</html>

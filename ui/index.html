@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Titan OS</title>
+<style>
+:root{--bg:#050b14;--panel:#0a1626cc;--line:#16466a;--cy:#4fd8ff;--cy2:#2a8bd0;--tx:#d6ecff;--mut:#6f97b8;--ok:#4ff0a0;--warn:#ffb347;--bad:#ff6b6b}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:radial-gradient(1200px 700px at 50% 30%,#0b2036,var(--bg));color:var(--tx);font:13px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;overflow:hidden}
+.grid{display:grid;height:100%;gap:10px;padding:10px;grid-template-columns:320px 1fr 380px;grid-template-rows:auto minmax(0,1fr) 190px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:11px 12px;overflow:hidden;display:flex;flex-direction:column;min-height:0}
+h2{margin:0 0 7px;font-size:10.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--cy);display:flex;justify-content:space-between;align-items:center}
+h2 small{color:var(--mut);letter-spacing:.05em;text-transform:none;font-weight:400}
+header{grid-column:1/4;display:flex;gap:14px;align-items:center;padding:2px 6px}
+header b{letter-spacing:.3em;color:var(--cy);font-size:16px}
+.chips{display:flex;gap:8px;flex:1;justify-content:center;flex-wrap:wrap}
+.chip{border:1px solid var(--line);border-radius:16px;padding:2px 11px;font-size:11px;color:var(--mut);background:#0a1626}
+.chip b{color:var(--tx);letter-spacing:0;font-size:12px;margin-right:4px}
+.chip.warn{border-color:var(--warn);color:var(--warn)} .chip.bad{border-color:var(--bad);color:var(--bad)} .chip.ok b{color:var(--ok)}
+#clock{font-size:18px}
+#mode{padding:2px 10px;border:1px solid var(--cy2);border-radius:20px;font-size:10.5px;letter-spacing:.15em;text-transform:uppercase}
+header a{color:var(--cy);font-size:11px;letter-spacing:.15em;text-decoration:none;border:1px solid var(--cy2);border-radius:6px;padding:2px 8px}
+.left{grid-column:1;grid-row:2/4}
+.scroll{overflow:auto;min-height:0;flex:1}
+.sec{font-size:10px;letter-spacing:.16em;color:#47688a;text-transform:uppercase;margin:10px 0 5px}
+.sec:first-child{margin-top:0}
+.card{border:1px solid var(--line);border-radius:8px;padding:7px 9px;margin-bottom:6px;cursor:pointer;background:#0b1d31}
+.card:hover{border-color:var(--cy)}
+.card .n{display:flex;justify-content:space-between;gap:8px}
+.card .n small{color:var(--mut);white-space:nowrap}
+.card .t{color:var(--mut);font-size:11.5px;margin-top:2px;max-height:32px;overflow:hidden}
+.card.live{border-color:#1f7a55;background:#0a2230}
+.card.bad{border-color:#7a2f2f}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:var(--mut)}
+.running .dot,.up .dot{background:var(--ok);box-shadow:0 0 8px var(--ok);animation:p 1.2s infinite}
+.awaiting_input .dot,.awaiting_approval .dot,.queued .dot{background:var(--warn);box-shadow:0 0 8px var(--warn)}
+.failed .dot,.offline .dot{background:var(--bad)}
+@keyframes p{50%{opacity:.35}}
+.center{grid-column:2;grid-row:2;position:relative;padding:0;display:flex;flex-direction:column}
+canvas{width:100%;flex:1;min-height:0;display:block}
+.say{flex:0 0 auto;text-align:center;padding:4px 28px 12px;color:var(--tx);font-size:14.5px;min-height:4.4em;max-height:4.4em;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}
+.right{grid-column:3;grid-row:2/4}
+.tabs{display:flex;gap:4px;margin-bottom:8px}
+.tabs button{flex:1;background:#0a1626;color:var(--mut);border:1px solid var(--line);border-radius:6px;padding:4px 0;font-size:10.5px;letter-spacing:.12em;text-transform:uppercase}
+.tabs button.on{color:var(--cy);border-color:var(--cy);background:#0b2540}
+.tabs .bd{background:var(--warn);color:#000;border-radius:8px;padding:0 5px;margin-left:3px;font-weight:700}
+.log{grid-column:2;grid-row:3}
+.src{display:block;margin:2px 0 0 0;font-size:12px}.src a{color:var(--mut);margin-right:10px}.msg{margin:0 0 5px}.msg b{color:var(--cy);margin-right:6px}.msg.user b{color:var(--ok)}
+.cp{background:none;border:0;padding:0 6px 0 0;margin:0;cursor:pointer;color:var(--mut);vertical-align:-2px;line-height:1}.cp:hover{color:var(--cy)}.cp.ok{color:var(--ok)}.cp svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+form{display:flex;gap:6px;margin-top:7px}
+input,select{flex:1;background:#06101c;border:1px solid var(--line);border-radius:6px;color:var(--tx);padding:7px 8px;font:inherit}
+button{background:var(--cy2);border:0;color:#fff;border-radius:6px;padding:0 12px;font:inherit;cursor:pointer}
+button.ghost{background:#0b2540;color:var(--cy);border:1px solid var(--cy2)}
+button.ok{background:#1f7a55} button.no{background:#7a2f2f}
+.ev{border-left:2px solid var(--cy2);padding:3px 0 3px 9px;margin-bottom:7px}.ev small{color:var(--mut)}
+.ev.now{border-color:var(--ok);background:#0a2230} .ev.past{opacity:.5}
+.row{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid #10304a;font-size:12px}
+.row:last-child{border:0}
+.mut{color:var(--mut)} .okc{color:var(--ok)} .warnc{color:var(--warn)} .badc{color:var(--bad)}
+#modal{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;z-index:5}
+#modal .box{width:min(680px,92vw);max-height:82vh;overflow:auto;background:#081525;border:1px solid var(--cy);border-radius:12px;padding:18px}
+#modal pre{white-space:pre-wrap;word-break:break-word;color:var(--tx);margin:6px 0;background:#06101c;border:1px solid #10304a;border-radius:6px;padding:8px;max-height:220px;overflow:auto;font-size:11.5px}
+.empty{color:var(--mut);padding:6px 0}
+.sug{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+@media(max-width:1100px){
+ html,body{overflow:auto;height:auto;min-height:100%}
+ .grid{height:auto;min-height:100%;grid-template-columns:minmax(0,1fr);width:100%;max-width:100vw;grid-template-rows:none;overflow:visible;
+  padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
+ header,.left,.center,.right,.log{grid-column:1;grid-row:auto}
+ header{order:1}.center{order:2;height:min(46vh,380px)}.log{order:3;height:auto;min-height:220px}.right{order:4}.left{order:5}
+ .panel{overflow:visible;min-width:0}header,.chips,.scroll,form,.card{min-width:0;max-width:100%}
+ .right .scroll{max-height:none;overflow:visible}.left .scroll{max-height:none;overflow:visible}
+ #log,.log .scroll{max-height:34vh;overflow:auto}
+}
+@media(max-width:700px){
+ html,body{font-size:14px}
+ header{flex-wrap:wrap;gap:8px 10px;padding:2px 2px}
+ header b{font-size:15px;letter-spacing:.26em}
+ #clock{margin-left:auto;font-size:15px;white-space:nowrap}
+ header a{order:3;font-size:10px;padding:3px 7px;white-space:nowrap}
+ .chips{order:5;flex:1 0 100%;justify-content:flex-start;flex-wrap:nowrap;overflow-x:auto;gap:6px;padding-bottom:4px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+ .chips::-webkit-scrollbar{display:none}
+ .chip{white-space:nowrap;flex:0 0 auto;font-size:11px;padding:3px 10px}
+ .center{height:min(40vh,320px)}
+ .say{padding:2px 14px 10px;font-size:14px}
+ .tabs{overflow-x:auto;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}
+ .tabs button{flex:1 0 auto;padding:9px 12px;font-size:11px}
+ .card{padding:10px 11px}
+ button{min-height:38px}
+ form{flex-wrap:wrap}
+ input,select{font-size:16px;padding:10px;min-width:0}
+ form input{flex:1 0 100%}
+ form button{flex:1 0 auto;padding:0 16px}
+ #modal .box{width:94vw;max-height:88vh;padding:14px}
+}
+</style>
+</head>
+<body>
+<div class="grid">
+  <header><b id="nm">TITAN OS</b><span id="mode">idle</span><div class="chips" id="chips"></div><button id="mute" class="ghost" title="Turn Titan's listening off or on" onclick="toggleMute()" style="padding:3px 10px;font-size:11px;letter-spacing:.1em">🎙 LISTENING</button><a href="/app">FULL CONSOLE ›</a><span id="clock"></span></header>
+  <section class="panel left"><h2>Agents <small id="agsub"></small></h2><div class="scroll" id="agents"><div class="empty">Loading…</div></div></section>
+  <section class="panel center"><canvas id="orb"></canvas><div class="say" id="say"></div></section>
+  <section class="panel right">
+    <div class="tabs" id="tabs"><button data-t="mission" class="on">Mission</button><button data-t="next">Next</button><button data-t="today">Today</button><button data-t="queue">Queue</button><button data-t="appr">Approve<span class="bd" id="apn" style="display:none"></span></button><button data-t="brain">Brain</button></div>
+    <div class="scroll" id="rp"><div class="empty">Loading…</div></div></section>
+  <section class="panel log"><h2>Log</h2><div class="scroll" id="log"></div>
+    <form id="f"><input id="q" placeholder="Ask Titan…" autocomplete="off"><button>Ask</button><button type="button" class="ghost" id="dlg" title="Create a task for Titan's worker">Delegate</button></form></section>
+</div>
+<div id="modal"><div class="box" id="mbox"></div></div>
+<script>
+const $=id=>document.getElementById(id);
+let NAME='Titan', ui0=null, mode='idle', level=0, mic=0, micT=0, hist=new Array(48).fill(0), ph=0, tab='mission', OPEN={};
+let showHidden=false;
+let D={next:[],cal:{ok:false},ov:null,ag:[],tasks:[],appr:{pending:[],history:[]}};
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const H={'X-Titan':'1','Content-Type':'application/json'};
+const j=async(p,b)=>{try{const r=await fetch('/api/v2'+p,b===undefined?{}:{method:'POST',headers:H,body:JSON.stringify(b)});return await r.json()}catch(e){return{ok:false,error:'server unreachable'}}};
+const ago=t=>{if(!t)return '—';const ms=typeof t==='number'?(t>1e11?t:t*1000):Date.parse(String(t).replace(' UTC','Z').replace(' +0000','Z'));if(isNaN(ms))return String(t).slice(0,16);const s=(Date.now()-ms)/1000;if(s<60)return 'now';if(s<3600)return Math.floor(s/60)+'m';if(s<86400)return Math.floor(s/3600)+'h';return Math.floor(s/86400)+'d'};
+setInterval(()=>{$('clock').textContent=new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})},1000);
+function setMode(m){mode=m;$('mode').textContent=m}
+function setMuted(v){window._muted=!!v;const b=$('mute');b.textContent=v?'🔇 MUTED · CLICK TO LISTEN':'🎙 LISTENING';b.style.color=v?'var(--warn)':'';b.style.borderColor=v?'var(--warn)':''}
+async function toggleMute(){try{const r=await (await fetch('/api/mute',{method:'POST',headers:H,body:JSON.stringify({on:!window._muted})})).json();setMuted(r.muted);toast(r.muted?'Muted: Titan is not listening':'Listening again')}catch(e){toast('Could not reach Titan')}}
+fetch('/api/mode').then(r=>r.json()).then(m=>setMuted(m.muted)).catch(()=>{});
+function toast(m){const d=document.createElement('div');d.textContent=m;d.style.cssText='position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#0b2540;border:1px solid var(--cy);padding:7px 14px;border-radius:8px;z-index:20';document.body.appendChild(d);setTimeout(()=>d.remove(),3200)}
+
+// ---------- header chips
+function renderChips(){const o=D.ov;if(!o){return}const a=o.agents,w=o.work,h=o.health;
+  const c=(cls,b,t)=>`<span class="chip ${cls}"><b>${b}</b>${t}</span>`;
+  $('chips').innerHTML=[c(a.running?'ok':'',a.running||0,'agents running'),c(w.running?'ok':'',w.running+w.queued,'tasks'),
+   c(h.pending_approvals?'warn':'',h.pending_approvals,'approvals'),c(o.workflows.failed?'bad':'',o.workflows.failed,'failing jobs').replace('<span class="chip','<span onclick="goView(\'automations\')" style="cursor:pointer" class="chip'),
+   c(h.local_ai?'ok':'bad',o.models.loaded.length,'local models'),(o.system.mem?c(o.system.mem.used_pct>88?'warn':'',o.system.mem.used_pct+'%','memory'):'')].join('');
+  const n=h.pending_approvals;$('apn').style.display=n?'inline':'none';$('apn').textContent=n}
+
+// ---------- agents (left)
+function liveItems(){
+  const out=[];
+  D.tasks.filter(t=>['running','queued','awaiting_approval'].includes(t.status)).forEach(t=>out.push({k:'task',id:t.id,st:t.status,title:t.title,sub:(t.model||'Titan worker')+' · '+(t.status==='running'?'working…':t.status.replace('_',' ')),t:t.started||t.created}));
+  D.ag.forEach(a=>{if(a.source==='ao')(a.executions||[]).filter(e=>e.status==='running'&&!e.terminated&&(Date.now()-Date.parse(String(e.updated_at).replace(' UTC','Z').replace(' +0000','Z')))<864e5).forEach(e=>out.push({k:'ao',id:a.id,st:'running',title:e.title,sub:a.name+(e.update?' · '+e.update.slice(0,90):''),t:e.updated_at}));
+     if(a.status==='awaiting_input')out.push({k:'ao',id:a.id,st:'awaiting_input',title:a.name+' needs input',sub:'waiting on you',t:a.last_execution});
+     if(a.source==='launchd'&&a.status==='running')out.push({k:'ao',id:a.id,st:'running',title:a.name,sub:'scheduled job running',t:null})});
+  return out}
+const SUG=[['Brief me on my day','Give me a short briefing for today: priorities, risks, anything failing.'],['Why are my jobs failing?','Look at which of my scheduled jobs are failing and what the common cause might be.'],['Research local LLMs','Summarize the current state of running local LLMs on a 32GB Mac for daily briefs.']];
+let showInactive=false;
+function renderAgents(){
+  const live=liveItems(), fail=(D.ag||[]).filter(a=>a.status==='failed'||a.status==='offline');
+  let h=`<div class="sec">Now · ${live.length} active</div>`;
+  h+=live.length?live.map(i=>`<div class="card live ${i.st}" data-k="${i.k}" data-id="${esc(i.id)}"><div class="n"><span><i class="dot"></i>${esc(i.title.slice(0,70))}</span><small>${ago(i.t)}</small></div><div class="t">${esc(i.sub)}</div></div>`).join(''):
+   `<div class="empty">Nothing running. Give an agent something to do:</div><div class="sug">${SUG.map((s,k)=>`<button class="ghost" data-sug="${k}">${esc(s[0])}</button>`).join('')}</div>`;
+  const ids=new Set(live.filter(i=>i.k==='ao').map(i=>i.id));const act=D.ag.filter(a=>!ids.has(a.id)&&(a.id==='titan-worker'||['running','awaiting_input','awaiting_approval'].includes(a.status)));const rest=D.ag.filter(a=>!ids.has(a.id)&&!act.includes(a));
+  h+=`<div class="sec">Agents · ${act.length}</div>`+(showInactive?act.concat(rest):act).map(a=>{const s=a.stats||{};const meta=a.source==='ao'?`${s.open||0} open${s.stale_open?` (${s.stale_open} stale)`:''} · ${s.total||0} total`:a.source==='titan'?`${s.total||0} tasks · ${s.failed||0} failed`:(a.capabilities||[]).slice(-1)[0];
+    return `<div class="card ${esc(a.status)} ${a.status==='failed'?'bad':''}" style="${a.hidden?'opacity:.45':''}" data-k="ag" data-id="${esc(a.id)}"><div class="n"><span><i class="dot"></i>${esc(a.name)}</span><small>${esc(a.status.replace('_',' '))}</small></div><div class="t">${esc(a.category)} · ${esc(meta||'')}</div></div>`}).join('');
+  if(rest.length)h+=`<div class="sec" style="cursor:pointer" onclick="showInactive=!showInactive;renderAgents()">${showInactive?'Hide inactive agents':'Inactive · '+rest.length+' (show)'}</div>`;
+  $('agents').innerHTML=h;$('agsub').textContent=D.ag.filter(a=>a.status==='running').length+' running'}
+$('agents').onclick=async e=>{
+  const sg=e.target.closest('[data-sug]');if(sg){const t=SUG[+sg.dataset.sug];delegate(t[1],t[0]);return}
+  const c=e.target.closest('.card');if(!c)return;
+  if(c.dataset.k==='task')return taskModal(c.dataset.id);agentModal(c.dataset.id)};
+async function agentModal(id){const a=await j('/agents/'+encodeURIComponent(id));if(a.error)return;
+  const w=a.id==='titan-worker', sch=a.workflow;
+  box(`<h2>${esc(a.name)} <small>${esc(a.category)}</small></h2><p class="mut">${esc(a.description)}</p>
+   <div class="row"><span>Status</span><span class="${a.status}"><i class="dot"></i>${esc(a.status)}</span></div><div class="row"><span>Health</span><span>${esc(a.health)}</span></div>
+   <div class="row"><span>Capabilities</span><span style="max-width:65%;text-align:right">${esc((a.capabilities||[]).join(' · '))}</span></div>
+   ${w?`<form onsubmit="event.preventDefault();assign(this)"><input name="t" placeholder="Assign a task to this agent…"><button>Assign</button></form>`:''}
+   <p style="display:flex;gap:6px;flex-wrap:wrap">${w?(a.paused?`<button onclick="agAct('${esc(a.id)}','resume')">Resume</button>`:`<button class="ghost" onclick="agAct('${esc(a.id)}','pause')">Pause worker</button>`):''}
+     <button class="ghost" onclick="agAct('${esc(a.id)}','${a.hidden?'unhide':'hide'}')">${a.hidden?'Show in view':'Remove from view'}</button></p>
+   ${w?'':'<div class="mut" style="font-size:11px">Removing hides it from this dashboard only. Titan never deletes ao sessions or launchd jobs.</div>'}
+   ${sch?`<p><button onclick="runJob('${esc(sch)}')">Run now (asks your approval)</button></p>`:''}
+   ${a.logs?`<div class="sec">Logs</div><pre>${esc((a.logs.lines||[]).slice(-25).join('\n')||a.logs.error||'empty')}</pre>`:''}
+   ${w?titanTasks(a):''}<div class="sec">${w?'':'Recent activity'}</div>${(w?[]:(a.executions||[])).slice(0,12).map(x=>`<div class="row"><span class="${x.status}"><i class="dot"></i>${esc((x.title||'').slice(0,60))}<br><span class="mut">${esc((x.update||x.task||'').slice(0,110))}</span></span><span class="mut">${ago(x.updated_at)}</span></div>`).join('')||'<div class="empty">none recorded</div>'}`)}
+function titanTasks(a){const L=a.executions||[];return `<div class="sec">Tasks · ${L.length}</div>`+(L.map(x=>`<details class="card" style="cursor:default"><summary><span class="${esc(x.status)}"><i class="dot"></i></span>${esc((x.title||'').slice(0,70))} <small class="mut">${esc(x.status)}${x.model?' · '+esc(x.model):''} · ${ago(x.updated_at)}</small></summary><pre>${esc(x.update||x.task||'(no output yet)')}</pre></details>`).join('')||'<div class="empty">No tasks yet.</div>')}
+async function agAct(id,act){const r=await j('/agents/'+encodeURIComponent(id)+'/'+act,{});toast(r.error||(r.ok===false?r.error:'Done'));closeM();refresh()}
+async function assign(f){const t=f.t.value.trim();if(!t)return;await delegate(t);closeM()}
+async function runJob(l){const r=await j('/workflows/'+encodeURIComponent(l)+'/run',{});closeM();toast(r.error?('Not started: '+r.error):'Sent to Approve tab');if(!r.error){tab='appr';refresh()}}
+async function taskModal(id){const t=await j('/tasks/'+id);
+  box(`<h2>${esc(t.title)}</h2><div class="row"><span>Status</span><span class="${t.status}"><i class="dot"></i>${esc(t.status)}</span></div><div class="row"><span>Model</span><span>${esc(t.model||'—')}</span></div>
+   <div class="row"><span>Why this model</span><span style="max-width:65%;text-align:right">${esc(t.route_reason||'—')}</span></div>${t.error?`<p class="badc">${esc(t.error)}</p>`:''}${t.output?`<div class="sec">Output</div><pre>${esc(t.output)}</pre>`:''}
+   <p>${['queued','awaiting_approval','running'].includes(t.status)?`<button class="no" onclick="tact('${id}','cancel')">Cancel</button>`:''}${['failed','cancelled'].includes(t.status)?`<button onclick="tact('${id}','retry')">Retry</button>`:''}${t.status!=='running'?` <button class="ghost" onclick="tact('${id}','delete')">Delete record</button>`:''}</p>`)}
+async function tact(id,a){const r=await j(`/tasks/${id}/${a}`,{});toast(r.error||'Done');closeM();refresh()}
+function box(h){$('mbox').innerHTML=h+'<p style="text-align:right"><button class="ghost" onclick="closeM()">Close</button></p>';$('modal').style.display='flex'}
+function closeM(){$('modal').style.display='none'}
+$('modal').onclick=e=>{if(e.target.id==='modal')closeM()};
+async function delegate(text,title){const r=await j('/tasks',{title:title||text.slice(0,80),description:title?text:'',category:'research'});toast(r.error||'Delegated to Titan worker');tab='queue';await refresh()}
+$('dlg').onclick=()=>{const t=$('q').value.trim();if(!t){toast('Type the task first');return}$('q').value='';delegate(t)};
+
+// ---------- right panel
+function renderRight(){document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));
+  const el=$('rp');
+  if(tab==='brain'){if(!$('bq'))drawBrain();return}
+  if(tab==='next'){const A=(D.next||[]).filter(a=>a.tag!=='calm'),calm=(D.next||[]).find(a=>a.tag==='calm');
+    const card=a=>`<div class="card" style="cursor:default"><div class="n"><span>${a.owner==='titan'?'🤖':'🧑'} ${esc(a.title)}</span><small>${a.tag} <button class="ghost" title="Dismiss" style="padding:0 6px;margin-left:4px" onclick="dismissNext(${esc(JSON.stringify(JSON.stringify([a.tag,a.title])))})">✕</button></small></div><div class="t" style="max-height:none">${esc(a.why)}</div>
+      <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap">${a.action.go?`<button class="ghost" onclick="goView('${a.action.go}')">Open</button>`:''}${a.owner==='titan'&&!a.action.go?`<button class="ok" onclick="doNext(${esc(JSON.stringify(JSON.stringify(a.action)))})">Let Titan do it</button>`:''}<button class="ghost" onclick="brain(${esc(JSON.stringify(JSON.stringify(a.title+' — '+a.why)))})">Brainstorm</button><button class="ghost" onclick="dismissNext(${esc(JSON.stringify(JSON.stringify([a.tag,a.title])))})">Done</button></div></div>`;
+    el.innerHTML=`<div class="sec">Recommended next · ${A.length}</div>`+(A.length?A.map(card).join(''):`<div class="card" style="cursor:default;text-align:center"><div style="font-size:26px">✨</div><b>You're all caught up</b><div class="t" style="max-height:none">Nothing needs you right now. Good moment for deep work, or have Titan suggest something.</div><div style="display:flex;gap:6px;margin-top:8px;justify-content:center;flex-wrap:wrap"><button class="ghost" onclick="brain('What should I focus on next? Look at everything and suggest the best use of my time.')">Ask Titan what to do</button></div></div>`)
+      +'<div class="empty" style="font-size:11px">🤖 Titan can do it · 🧑 needs you. ✕ or Done hides one; it returns only if things change. <a href="#" onclick="restoreNext();return false" style="color:var(--cy)">Show dismissed again</a></div>';return}
+  if(tab==='today'){const c=D.cal;
+    if(!c.ok){el.innerHTML=`<div class="sec">Calendar</div><div class="empty">${esc(c.error||'Not connected')}</div><div class="empty">To connect Google Calendar: in Claude Code run <b>/mcp</b>, choose <b>claude.ai Google Calendar</b>, approve access. Titan picks it up within a minute.</div>`;return}
+    const now=Date.now()/1000,ev=c.events||[];
+    el.innerHTML=`<div class="sec">${new Date().toLocaleDateString([], {weekday:'long',day:'numeric',month:'long'})} · ${esc(c.source||'')}</div>`+(ev.length?ev.map(e=>{const s=e._ts||0,en=e.end?Date.parse(e.end)/1000:s+3600;const cls=e.all_day?'':(now>en?'past':(now>=s?'now':''));
+      return `<div class="ev ${cls}"><small>${esc(e.start_txt||'')}${cls==='now'?' · NOW':''}${e.location?' · '+esc(String(e.location).slice(0,40)):''}</small><br>${esc(e.summary||'Event')}${e.meeting_url?` <a href="${esc(e.meeting_url)}" target="_blank" style="color:var(--cy)">join</a>`:''}</div>`}).join(''):'<div class="empty">Nothing on the calendar today.</div>');return}
+  if(tab==='mission'){const o=D.ov;if(!o){el.innerHTML='<div class="empty">Loading…</div>';return}const h=o.health,m=o.models,s=o.system||{},w=o.work,wf=o.workflows;
+    const r=(a,b,c)=>`<div class="row"><span>${a}</span><span class="${c||''}">${b}</span></div>`;
+    el.innerHTML=`<div class="sec">Services</div>${(h.services||[]).map(x=>r(`<span class="${x.up?'up':'failed'}"><i class="dot"></i></span>${esc(x.name)}`,x.up?x.ms+' ms':'down',x.up?'mut':'badc')).join('')}
+     ${r(`<span class="${h.local_ai?'up':'failed'}"><i class="dot"></i></span>Local AI`,h.local_ai?m.loaded.map(x=>x.id.split('/').pop()).join(', ')||'none loaded':esc(h.local_error||'down'),'mut')}
+     ${(h.cloud||[]).map(c=>r(`<span class="${c.configured?'up':'offline'}"><i class="dot"></i></span>${esc(c.name)}`,c.configured?'connected':'not configured','mut')).join('')}
+     <div class="sec">Work</div>${r('Running / queued',w.running+' / '+w.queued)}${r('Awaiting approval',w.awaiting_approval,w.awaiting_approval?'warnc':'')}${r('Failed',w.failed,w.failed?'badc':'')}${r('Completed (24h)',w.completed_today)}
+     <div class="sec">Scheduled jobs · ${wf.total}</div>${r('Running',wf.running)}${r('Idle / scheduled',wf.idle)}${r('Failing (last exit ≠ 0)',wf.failed,wf.failed?'badc':'')}
+     <div class="sec">This Mac</div>${s.mem?r('Memory',s.mem.used_gb+' / '+s.mem.total_gb+' GB ('+s.mem.used_pct+'%)'):''}${s.load?r('Load',s.load.join(' · ')):''}${s.disk?r('Disk',s.disk.used_pct+'%'):''}${s.battery?r('Battery',s.battery.pct+'% · '+s.battery.power):''}
+     <div class="sec">Recent events</div>${(o.events||[]).slice(0,8).map(e=>r(esc(e.kind)+' <span class="mut">'+esc(e.source)+'</span>',ago(e.ts),e.severity==='error'?'badc':e.severity==='warn'?'warnc':'mut')).join('')||'<div class="empty">none yet</div>'}`;return}
+  if(tab==='queue'){const T=D.tasks,live=T.filter(t=>t.status!=='completed'),done=T.filter(t=>t.status==='completed');
+    const card=t=>`<div class="card ${t.status}" onclick="taskModal('${t.id}')"><div class="n"><span><i class="dot"></i>${esc(t.title.slice(0,60))}</span><small>${esc(t.status.replace('_',' '))}</small></div><div class="t">${esc(t.model||'')} ${t.error?'· '+esc(t.error.slice(0,80)):(t.output?'· '+esc(t.output.slice(0,80)):'')}</div></div>`;
+    el.innerHTML=`<div class="sec">Active · ${live.length}</div>`+(live.length?live.slice(0,30).map(card).join(''):'<div class="empty">Nothing running or waiting. Type in the box below and press Delegate to give Titan a task.</div>')
+      +(done.length?`<details ${OPEN.q?'open':''} ontoggle="OPEN.q=this.open" style="margin-top:8px"><summary class="sec" style="cursor:pointer">Completed · ${done.length}</summary>${done.slice(0,30).map(card).join('')}<div style="margin-top:6px"><button class="ghost" onclick="clearDone()">Clear completed</button></div></details>`:'');return}
+  if(tab==='appr'){const P=D.appr.pending;
+    el.innerHTML=`<div class="sec">Waiting for you · ${P.length}</div>`+(P.length?P.map(a=>`<div class="card"><b>${esc(a.action)}</b><div class="t" style="max-height:none">${esc(a.category.replace(/_/g,' '))} · by ${esc(a.requester)}<br>${a.outcome?`<b>${esc(a.outcome)}</b><br>`:''}${esc(a.consequences||a.reason)}</div><div style="display:flex;gap:6px;margin-top:6px"><button class="ok" onclick="dec('${a.id}','approve')">Approve</button><button class="no" onclick="dec('${a.id}','reject')">Reject</button></div></div>`).join(''):'<div class="empty">Nothing needs your approval.</div>')+
+      (D.appr.history.length?`<details ${OPEN.h?'open':''} ontoggle="OPEN.h=this.open" style="margin-top:8px"><summary class="sec" style="cursor:pointer">History · ${D.appr.history.length}</summary>${D.appr.history.slice(0,8).map(a=>`<div class="row"><span>${esc(a.action.slice(0,44))}</span><span class="${a.status==='approved'?'okc':'badc'}">${esc(a.status)}</span></div>`).join('')}<div style="margin-top:6px"><button class="ghost" onclick="clearHist()">Clear history</button></div></details>`:'')}}
+function drawBrain(){$('rp').innerHTML=`<div class="sec">PM Brain · your second brain</div><div id="bst" class="empty" style="font-size:11px;text-align:left;padding:0 0 6px"></div>
+  <div id="bgw" style="height:250px;border:1px solid var(--line);border-radius:10px;overflow:hidden;position:relative"></div><div id="bsel" style="font-size:12px;margin:6px 0;min-height:18px;color:var(--mut)">Tap a dot to see what it connects to.</div><div id="bex" style="font-size:12px;color:var(--mut);margin-bottom:6px"></div>
+  <div style="display:flex;gap:6px;margin-bottom:8px"><button class="ghost" style="flex:1" onclick="location.href='/app#brain'">Open full brain ↗</button><button class="ghost" onclick="BGh&&BGh.fit()">Fit</button></div>
+  <form id="bf" style="display:flex;gap:6px;margin-bottom:8px"><input id="bq" placeholder="Ask or find… (playbooks, decisions, notes)" autocomplete="off" style="flex:1"><button>Ask</button></form><div id="bres"></div>
+  <details style="margin-top:8px"><summary class="sec" style="cursor:pointer">Inbox · drop a thought</summary><div style="font-size:11px;color:var(--mut);margin:6px 0">Titan files it: tags, links to related notes, a summary and a next action.</div><input id="bct" placeholder="One line" style="width:100%;margin:4px 0"><select id="bkind" style="width:100%;margin:4px 0"><option value="insight">💡 Idea or lesson</option><option value="decision">⚖️ Decision I need to make</option><option value="meeting">🗓 Meeting note</option><option value="inbox">📥 Something else</option></select><textarea id="bcx" rows="3" placeholder="Details (optional)" style="width:100%"></textarea><div style="margin-top:6px"><button class="ghost" onclick="brainSave()">Save and let Titan file it</button></div></details>
+  <div style="margin-top:10px"><button class="ghost" onclick="brainReview()">Weekly review</button></div>`;
+  $('bf').onsubmit=e=>{e.preventDefault();BGh&&BGh.search($('bq').value);brainAsk($('bq').value)};
+  j('/brain/status').then(s=>{$('bst').textContent=s.error?s.error:`${s.notes} notes · search: ${s.search}`});
+  const need=window.BrainGraph?Promise.resolve():new Promise((ok,no)=>{const x=document.createElement('script');x.src='/brain-graph.js';x.onload=ok;x.onerror=no;document.head.appendChild(x)});
+  need.then(()=>j('/brain/graph')).then(g=>{if(g.error){$('bgw').innerHTML='<div class="empty">'+esc(g.error)+'</div>';return}
+    if(BGh)BGh.destroy();BGh=BrainGraph.mount($('bgw'),g,{onSelect:n=>{$('bsel').innerHTML=n?`<b style="color:var(--tx)">${esc(n.title)}</b> · ${esc(n.kind==='topic'?'topic':n.type)} · ${n.links.length} connections${n.kind==='note'?` <a href="#" onclick="brainOpen('${esc(n.id)}');return false">open</a>`:''}`:'Tap a dot to see what it connects to.';const x=$('bex');x.dataset.p=n&&n.kind==='note'?n.id:'';x.innerHTML=n&&n.kind==='note'?'<b style="color:var(--tx)">How to use it</b><div>⏳ Writing a quick how-to…</div>':'';if(n&&n.kind==='note'){x.dataset.p=n.id;brainExplainHud(n.id)}}});
+    $('bst').textContent+=` · ${g.stats.links} connections`}).catch(()=>{$('bgw').innerHTML='<div class="empty">Could not draw the map</div>'})}
+let BGh=null;
+function mdLite(t){return String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').split('\n').map(l=>/^\s*([\*\-]|\d+\.)\s+/.test(l)?'<div style="padding-left:16px;text-indent:-12px;margin:3px 0">'+l.replace(/^\s*[\*\-]\s+/,'• ')+'</div>':l.trim()?'<div style="margin:5px 0">'+l+'</div>':'').join('')}
+async function brainExplainHud(p){const e=$('bex');for(let n=0;n<60;n++){if(!e||e.dataset.p!==p)return;let r;try{r=await j('/brain/explain?path='+encodeURIComponent(p))}catch(x){return}if(r.summary){e.innerHTML='<b style="color:var(--tx)">How to use it</b>'+mdLite(r.summary);return}if(r.error){e.textContent=r.error;return}await new Promise(k=>setTimeout(k,2500))}}
+async function brainExplain(p,id){for(let n=0;n<60;n++){const e=document.getElementById(id);if(!e||e.dataset.p!==p)return;let r;try{r=await j('/brain/explain?path='+encodeURIComponent(p))}catch(x){return}
+ if(r.summary){e.innerHTML=mdLite(r.summary);return}if(r.error){e.textContent='Could not write the how-to: '+r.error;return}await new Promise(k=>setTimeout(k,2500))}}
+async function brainAsk(q){if(!q.trim())return;$('bres').innerHTML='<div class="empty">Searching…</div>';const r=await j('/brain/search?q='+encodeURIComponent(q));
+  $('bres').innerHTML=r.error?`<div class="empty">${esc(r.error)}</div>`:(r.results||[]).map(x=>`<div class="card" style="cursor:pointer" onclick="brainOpen('${esc(x.path)}');BGh&&BGh.select('${esc(x.path)}')"><div class="n"><span>${esc(x.title)}</span><small>${esc(x.type)}${x.stale?' · ⚠ review overdue':''}</small></div><div class="t" style="max-height:none">${esc(x.snippet.slice(0,220))}</div><small style="color:var(--mut)">${esc(x.cite)}</small></div>`).join('')||'<div class="empty">Not found in the brain. Capture it below, or ask Titan to draft a playbook.</div>'}
+async function brainOpen(p){const r=await j('/brain/note?path='+encodeURIComponent(p));box(`<h2 style="margin-top:0">${esc(p)}</h2><pre style="white-space:pre-wrap;font:inherit">${esc(r.error||r.text)}</pre>`)}
+async function brainSave(){const t=$('bct').value.trim();if(!t)return toast('Add a title');const r=await j('/brain/capture',{title:t,text:$('bcx').value,type:$('bkind').value});toast(r.error||'Saved. Titan is filing it');if(!r.error){$('bct').value='';$('bcx').value=''}}
+async function brainReview(){const r=await j('/brain/review');$('bres').innerHTML=`<div class="card"><pre style="white-space:pre-wrap;font:inherit;margin:0">${esc(r.error||r.text)}</pre></div>`}
+async function dismissNext(a){const [tag,title]=JSON.parse(a);await j('/next/dismiss',{tag,title});toast('Dismissed');await refresh()}
+async function restoreNext(){await j('/next/restore',{});toast('Showing everything again');await refresh()}
+async function clearDone(){await j('/tasks/clear_completed',{});toast('Cleared');await refresh()}
+async function clearHist(){await j('/approvals/clear_history',{});toast('Cleared');await refresh()}
+function goView(v){location.href='/app#'+v}
+async function doNext(a){const r=await j('/next/do',{action:JSON.parse(a)});toast(r.error||(r.task?'Titan is on it (see Queue)':r.briefing?'Briefing ready':'Done'));await refresh()}
+function brain(t){fetch('/api/ask',{method:'POST',body:JSON.stringify({text:'Help me think through this and suggest the best next step: '+t,context:{view:'next actions'}})});toast('Titan is thinking…')}
+async function dec(id,a){const r=await j(`/approvals/${id}/${a}`,{});toast(r.error||(a==='approve'?'Approved':'Rejected'));refresh()}
+$('tabs').onclick=e=>{const b=e.target.closest('button');if(b){tab=b.dataset.t;renderRight()}};
+
+// ---------- data
+async function refresh(){
+  const [ov,ag,tk,ap,nx]=await Promise.all([j('/overview'),j('/agents'+(showHidden?'?hidden=1':'')),j('/tasks'),j('/approvals'),j('/next')]);
+  if(nx.actions)D.next=nx.actions;
+  if(ov&&ov.agents)D.ov=ov; if(ag.agents){D.ag=ag.agents;D.hid=ag.hidden_count||0} if(tk.tasks)D.tasks=tk.tasks; if(ap.pending)D.appr=ap;
+  renderChips();renderAgents();renderRight()}
+const rows=new Map();
+function addLog(m){
+  let d=rows.get(m.id);
+  if(!d){d=document.createElement('p');rows.set(m.id,d);$('log').appendChild(d)}
+  d.className='msg '+(m.role==='user'?'user':'');
+  const src=(m.sources||[]).map(s=>`<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)}</a>`).join('');
+  d._t=m.text;d.innerHTML=`<button type="button" class="cp" title="Copy message" aria-label="Copy message"><svg viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button><b>${m.role==='user'?'you':esc(NAME.toLowerCase())}</b>${esc(m.text)}${src?`<span class="src">${src}</span>`:''}`;
+  $('log').scrollTop=1e9;
+  if(m.role!=='user')$('say').textContent=m.text;
+}
+$('log').addEventListener('click',e=>{const b=e.target.closest('.cp');if(!b)return;const t=b.parentNode._t||'';
+  const done=()=>{b.classList.add('ok');b.title='Copied';setTimeout(()=>{b.classList.remove('ok');b.title='Copy message'},1200)};
+  const old=()=>{const a=document.createElement('textarea');a.value=t;a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();try{document.execCommand('copy');done()}catch(_){}a.remove()};
+  if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(t).then(done,old);else old()});
+$('f').onsubmit=e=>{e.preventDefault();const t=$('q').value.trim();if(!t)return;$('q').value='';
+  fetch('/api/ask',{method:'POST',body:JSON.stringify({text:t,context:{view:'voice HUD'}})})};
+fetch('/api/state').then(r=>r.json()).then(s=>{NAME=s.name||NAME;ui0=s.ui;$('nm').textContent=NAME.toUpperCase()+' OS';document.title=NAME+' OS';$('q').placeholder='Ask '+NAME+'…';setMode(s.mode);D.cal=s.calendar;s.log.forEach(addLog);renderRight()});
+refresh();setInterval(refresh,8000);
+let es=null;const _H=ev=>{const m=JSON.parse(ev.data);
+  if(m.kind==='mode')setMode(m.mode);
+  else if(m.kind==='log')addLog(m);
+  else if(m.kind==='level')micT=m.v;
+  else if(m.kind==='muted')setMuted(m.muted);
+  else if(m.kind==='ui')runActions(m.actions||[]);
+  else if(m.kind==='event'){if(/^(task|approval|workflow|service|model|agent)\./.test(m.ev.kind)){clearTimeout(window._rt);window._rt=setTimeout(refresh,500)}}
+  else if(m.kind==='snapshot'){if(m.ui&&ui0&&m.ui!==ui0){location.reload();return}D.cal=m.calendar;if(tab==='today')renderRight()}};
+function sse(){if(es||document.hidden)return;es=new EventSource('/events');es.onmessage=_H}
+document.addEventListener('visibilitychange',()=>{if(document.hidden){es&&es.close();es=null}else{sse();refresh()}});
+/* one live-update stream for ALL Titan tabs: whichever tab holds the lock opens it and relays to the others (Chrome allows only 6 connections per address; one stream per tab used them all up) */
+(function(){if(!navigator.locks||!window.BroadcastChannel)return;const bc=new BroadcastChannel('titan-events');bc.onmessage=e=>{try{_H({data:e.data})}catch(x){}};
+ sse=function(){};try{es&&es.close()}catch(x){}es=null;
+ navigator.locks.request('titan-sse',()=>new Promise(()=>{const s=new EventSource('/events');s.onmessage=e=>{try{bc.postMessage(e.data)}catch(x){}_H(e)}}))})();
+sse();
+
+
+// Titan driving the screen (server already refused approve/delete/run-type clicks)
+function runActions(acts){acts.forEach((a,i)=>setTimeout(()=>{
+  if(a.type==='tab'){tab=a.value;renderRight()}
+  else if(a.type==='agent'){agentModal(a.value)}
+  else if(a.type==='page'){let live=0;try{live=Date.now()-(+localStorage.titanApp||0)<5000}catch(e){}location.href='/app#'+a.value}
+  else if(a.type==='click'){const q=a.value.toLowerCase();
+    const el=[...document.querySelectorAll('button,a,[onclick],.card,.ag')].find(e=>e.offsetParent&&(e.textContent||'').toLowerCase().includes(q));
+    if(el){el.style.outline='2px solid #4dd0ff';el.click()}}
+},i*400))}
+
+// orb
+const cv=$('orb'),ctx=cv.getContext('2d');
+function fit(){const r=cv.getBoundingClientRect(),d=devicePixelRatio||1;cv.width=r.width*d;cv.height=r.height*d;ctx.setTransform(d,0,0,d,0,0)}
+addEventListener('resize',fit);fit();
+const pts=Array.from({length:140},()=>{const u=Math.random()*2-1,t=Math.random()*Math.PI*2,s=Math.sqrt(1-u*u);return[s*Math.cos(t),u,s*Math.sin(t)]});
+let t0=0, rot=0, lastTs=0, sx=0, sy=0;
+function frame(ts){
+  const dt=Math.min(.05,(ts-lastTs)/1000||.016);lastTs=ts;
+  const w=cv.clientWidth,h=cv.clientHeight,cx=w/2,cy=h/2-8,R=Math.min(w,h)*.25;
+  ctx.clearRect(0,0,w,h);
+  // sound energy: real mic level while you talk; synthetic speech pulse while Titan talks
+  let drive=micT;
+  if(mode==='speaking')drive=Math.max(drive,.3+.2*Math.abs(Math.sin(ts/260))*Math.abs(Math.sin(ts/610+1)));
+  if(mode==='thinking')drive=Math.max(drive,.12+.08*Math.sin(ts/300));
+  mic+=(drive-mic)*.12;
+  const base={idle:.12,listening:.45,thinking:.7,speaking:.6}[mode]??.12;
+  level+=(base-level)*.05;
+  const e=Math.min(.8,mic*1.2);
+  ph+=.006+e*.05;
+  hist.shift();hist.push(e);
+  rot+=dt*(.045+level*.04+e*.10);
+  const sp=rot;
+  const pulse=1+Math.sin(ts/1400)*.025*(.4+level)+e*.10;
+  sx+=((Math.random()-.5)*e*7-sx)*.08; sy+=((Math.random()-.5)*e*7-sy)*.08;   // gentle shake with sound
+  const shx=sx, shy=sy;
+  const X=cx+shx, Y=cy+shy;
+  const g=ctx.createRadialGradient(X,Y,R*.2,X,Y,R*2.4);
+  g.addColorStop(0,`rgba(79,216,255,${.15+level*.15+e*.45})`);g.addColorStop(1,'rgba(79,216,255,0)');
+  ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
+  // radial waveform ring
+  const N=96;ctx.lineWidth=2;
+  for(let i=0;i<N;i++){
+    const a=i/N*Math.PI*2, hv=hist[Math.floor(i/N*hist.length)]||0;
+    const amp=(.03+hv*.16+e*.07*Math.abs(Math.sin(i*.7+ph)))*R*(e<.05?.4:1);
+    const r0=R*1.22, r1=r0+amp;
+    ctx.strokeStyle=`rgba(${e>.3?'120,255,200':'79,216,255'},${.35+e*.6})`;
+    ctx.beginPath();ctx.moveTo(X+Math.cos(a)*r0,Y+Math.sin(a)*r0);ctx.lineTo(X+Math.cos(a)*r1,Y+Math.sin(a)*r1);ctx.stroke();
+  }
+  // sphere
+  const proj=pts.map((p,i)=>{const x=p[0]*Math.cos(sp)-p[2]*Math.sin(sp),z=p[0]*Math.sin(sp)+p[2]*Math.cos(sp);
+    const j=1+e*.10*Math.sin(ph*2+i);
+    return[X+x*R*pulse*j,Y+p[1]*R*pulse*j,z]});
+  ctx.lineWidth=.6;
+  for(let i=0;i<proj.length;i++)for(let j=i+1;j<proj.length;j++){
+    const dx=proj[i][0]-proj[j][0],dy=proj[i][1]-proj[j][1],d=dx*dx+dy*dy,L=(R*.32)**2;
+    if(d<L){ctx.strokeStyle=`rgba(79,216,255,${(1-d/L)*(.5+e*.4)})`;ctx.beginPath();ctx.moveTo(proj[i][0],proj[i][1]);ctx.lineTo(proj[j][0],proj[j][1]);ctx.stroke()}}
+  proj.forEach(p=>{ctx.fillStyle=`rgba(190,240,255,${.35+(p[2]+1)*.3})`;ctx.beginPath();ctx.arc(p[0],p[1],1.6+e*1.6,0,7);ctx.fill()});
+  for(let k=0;k<3;k++){ctx.strokeStyle=`rgba(79,216,255,${.25+level*.3+e*.3})`;ctx.lineWidth=1.2;ctx.beginPath();
+    ctx.ellipse(X,Y,R*1.45,R*(.45+k*.2),sp*(k+1)*.35+k,0,Math.PI*2);ctx.stroke()}
+  // label
+  const hearing=mode!=='speaking'&&mode!=='thinking'&&mode!=='standby'&&e>.18;
+  const label=hearing?'HEARING YOU':(mode==='idle'?'SAY “HELLO '+NAME.toUpperCase()+'”':mode==='standby'?'STANDBY · SAY “ENGAGE”':mode.toUpperCase()+'…');
+  ctx.fillStyle=hearing?'rgba(120,255,200,.95)':'rgba(79,216,255,.9)';ctx.font='600 13px ui-monospace,Menlo,monospace';ctx.textAlign='center';
+  ctx.fillText(label,cx,cy+R*1.7);
+  requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

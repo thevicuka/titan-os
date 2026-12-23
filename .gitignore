@@ -1,0 +1,23 @@
+# local settings and secrets
+.env
+.env.*
+!.env.example
+
+# runtime data (database, keys, logs, reports)
+data/
+briefs/*
+!briefs/.gitkeep
+workspace/
+models/
+*.log
+
+# built native helpers (scripts/setup.sh builds them from native/*.swift)
+native/titan-mic
+native/titan-cal
+
+# python
+.venv/
+__pycache__/
+*.pyc
+
+.DS_Store

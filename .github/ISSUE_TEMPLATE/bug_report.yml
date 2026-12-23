@@ -1,0 +1,40 @@
+name: Bug report
+description: Something in Titan OS does not work as expected
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did or said, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open /app and go to ...
+        2. Say "hello Titan, ..."
+        3. See ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
+  - type: input
+    id: system
+    attributes:
+      label: macOS version, Mac model, Python version
+  - type: dropdown
+    id: brain
+    attributes:
+      label: Brain
+      options: [claude (Claude Code CLI), local model only, not relevant]
+  - type: textarea
+    id: logs
+    attributes:
+      label: Server or voice logs
+      description: From ~/Library/Logs/titan-os/ or the terminal. Remove anything private first.
+      render: shell

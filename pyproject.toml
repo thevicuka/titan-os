@@ -1,0 +1,39 @@
+[project]
+name = "titan-os"
+version = "0.1.0"
+description = "A local command center for people who run AI agents: voice, approvals, work queue and briefings on your Mac."
+readme = "README.md"
+license = "AGPL-3.0-only"
+authors = [{ name = "Victor Ukachukwu" }]
+requires-python = ">=3.10"
+# The server uses the Python standard library only. Voice extras are pinned in requirements-voice.txt.
+dependencies = []
+
+[project.urls]
+Source = "https://github.com/thevicuka/titan-os"
+
+[tool.ruff]
+target-version = "py310"
+line-length = 120
+extend-exclude = ["data", "briefs", "workspace", "models"]
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "B", "I", "UP", "S"]
+ignore = [
+  "E501",   # long prompt strings are easier to read on one line; the formatter handles code
+  "E402",   # server.py sets up a few globals before importing titan
+  "S101",   # assert is fine in tests
+  "S110",   # best-effort probes deliberately swallow errors (try/except/pass)
+  "S112",
+  "S310",   # urllib URLs are built from settings, never from fetched content
+  "S603",   # subprocess with argument lists (no shell) is how Titan starts CLIs
+  "S607",   # CLIs (claude, say, launchctl) are found on PATH on purpose
+  "S608",   # SQL is assembled from fixed fragments; every value is a bound parameter
+  "B008",
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["titan"]
